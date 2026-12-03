@@ -114,6 +114,10 @@
 
             <!-- Area Bawah (Lihat Web & Keluar) -->
             <div class="mt-6 border-t border-gray-100 pt-5 space-y-2">
+                <a href="{{ request()->fullUrlWithQuery(['view_mode' => 'mobile']) }}" class="flex items-center space-x-3 px-4 py-3 text-gray-600 hover:text-primary hover:bg-blue-50 rounded-xl font-medium transition duration-300">
+                    <i class="fas fa-mobile-alt w-5 text-center"></i> <span>Mode Aplikasi HP</span>
+                </a>
+
                 <a href="/" target="_blank" class="flex items-center space-x-3 px-4 py-3 text-gray-600 hover:text-primary hover:bg-blue-50 rounded-xl font-medium transition duration-300">
                     <i class="fas fa-globe w-5 text-center"></i> <span>Lihat Laman Publik</span>
                 </a>
