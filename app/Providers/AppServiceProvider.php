@@ -2,11 +2,11 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Schema;
-use App\Models\Theme;
 use App\Models\Setting;
+use App\Models\Theme;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -14,18 +14,37 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Mencegah error jika tabel belum terbentuk
-        if (Schema::hasTable('themes') && Schema::hasTable('settings')) {
-            
-            // Ambil tema yang aktif
-            $activeTheme = Theme::where('is_active', 1)->first();
-            
-            // Ambil semua setting dan jadikan array (key => value)
-            $settings = Setting::pluck('value', 'key')->toArray();
+        View::composer('*', function ($view) {
+            if (!app()->bound('flobamorasi.view_globals')) {
+                $globals = [
+                    'global_theme' => null,
+                    'global_settings' => [],
+                    'global_vapid_public_key' => env('VAPID_PUBLIC_KEY'),
+                ];
 
-            // Bagikan variabel ini ke SELURUH file .blade.php
-            View::share('global_theme', $activeTheme);
-            View::share('global_settings', $settings);
-        }
+                try {
+                    if (Schema::hasTable('themes') && Schema::hasTable('settings')) {
+                        $settings = Setting::where('key', '!=', 'vapid_private_key')
+                            ->pluck('value', 'key')
+                            ->toArray();
+
+                        $globals = [
+                            'global_theme' => Theme::where('is_active', 1)->first(),
+                            'global_settings' => $settings,
+                            'global_vapid_public_key' => env('VAPID_PUBLIC_KEY') ?: ($settings['vapid_public_key'] ?? null),
+                        ];
+                    }
+                } catch (\Throwable $e) {
+                    // Fallback aman saat database belum siap
+                }
+
+                app()->instance('flobamorasi.view_globals', $globals);
+            }
+
+            $globals = app('flobamorasi.view_globals');
+            $view->with('global_theme', $globals['global_theme']);
+            $view->with('global_settings', $globals['global_settings']);
+            $view->with('global_vapid_public_key', $globals['global_vapid_public_key']);
+        });
     }
 }

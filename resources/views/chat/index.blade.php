@@ -37,9 +37,14 @@
     
     <!-- KIRI: DAFTAR KONTAK & KELAS -->
     <div id="sidebar-contacts" class="w-full md:w-80 bg-gray-50 border-r border-gray-100 flex flex-col h-full z-10 shrink-0 transition-all">
-        <div class="p-5 border-b border-gray-200 bg-white">
-            <h3 class="font-bold text-gray-800 text-lg">Pesan & Diskusi</h3>
-            <p class="text-xs text-gray-500 mt-1">Pilih ruang obrolan Anda</p>
+        <div class="p-5 border-b border-gray-200 bg-white flex items-center justify-between gap-2">
+            <div>
+                <h3 class="font-bold text-gray-800 text-lg">Pesan &amp; Diskusi</h3>
+                <p class="text-xs text-gray-500 mt-1">Pilih ruang obrolan Anda</p>
+            </div>
+            <button type="button" onclick="window.handleNotifButtonClick && window.handleNotifButtonClick()" class="px-2.5 py-1.5 rounded-lg bg-[#E5F3FA] hover:bg-[#43A1D5] text-[#1C3B70] hover:text-white text-[11px] font-bold transition shrink-0" title="Aktifkan / Tes Notifikasi di Perangkat">
+                <i class="fas fa-bell mr-1"></i> Notif HP
+            </button>
         </div>
 
         <div class="flex-1 overflow-y-auto p-3 space-y-2">
@@ -48,7 +53,7 @@
             
             <!-- Menu Forum: Logika Baru untuk Siswa vs Guru/Admin -->
             @if(auth()->user()->hasRole('Siswa') && auth()->user()->classroom_id)
-                <button onclick="openChat('group', {{ auth()->user()->classroom_id }}, 'Forum Kelas {{ auth()->user()->classroom->name ?? '' }}')" 
+                <button id="room-btn-group-{{ auth()->user()->classroom_id }}" onclick="openChat('group', {{ auth()->user()->classroom_id }}, 'Forum Kelas {{ addslashes(auth()->user()->classroom->name ?? '') }}')" 
                         class="relative w-full flex items-center p-3 rounded-xl hover:bg-[#E5F3FA] focus:bg-[#E5F3FA] transition text-left group outline-none">
                     <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3 shrink-0 group-hover:bg-blue-600 group-hover:text-white transition">
                         <i class="fas fa-users"></i>
@@ -59,10 +64,10 @@
                     </div>
                     <div id="badge-group-{{ auth()->user()->classroom_id }}" class="hidden absolute right-4 w-3 h-3 bg-red-500 rounded-full shadow-sm animate-pulse"></div>
                 </button>
-            @elseif(auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Guru'))
+            @elseif(auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Admin') || auth()->user()->hasRole('Guru'))
                 @php $semuaKelas = \App\Models\Classroom::all(); @endphp
                 @foreach($semuaKelas as $kelas)
-                    <button onclick="openChat('group', {{ $kelas->id }}, 'Forum Kelas {{ $kelas->name }}')" 
+                    <button id="room-btn-group-{{ $kelas->id }}" onclick="openChat('group', {{ $kelas->id }}, 'Forum Kelas {{ addslashes($kelas->name) }}')" 
                             class="relative w-full flex items-center p-3 rounded-xl hover:bg-[#E5F3FA] focus:bg-[#E5F3FA] transition text-left group outline-none">
                         <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold mr-3 shrink-0 group-hover:bg-blue-600 group-hover:text-white transition">
                             <i class="fas fa-chalkboard-teacher"></i>
@@ -82,17 +87,17 @@
             
             <!-- Daftar Kontak Pengguna -->
             @foreach($users as $user)
-            <button onclick="openChat('private', {{ $user->id }}, '{{ $user->name }}')" 
+            <button id="room-btn-private-{{ $user->id }}" onclick="openChat('private', {{ $user->id }}, '{{ addslashes($user->name) }}')" 
                     class="relative w-full flex items-center p-3 rounded-xl hover:bg-gray-100 focus:bg-gray-200 transition text-left outline-none">
                 <div class="w-10 h-10 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center font-bold mr-3 shrink-0 uppercase">
                     {{ substr($user->name, 0, 1) }}
                 </div>
                 <div class="flex-1 overflow-hidden">
                     <h4 class="text-sm font-bold text-gray-800 truncate">{{ $user->name }}</h4>
-                    <p class="text-xs text-gray-500 truncate">{{ $user->hasRole('Guru') || $user->hasRole('Superadmin') ? 'Guru / Admin' : 'Siswa' }}</p>
+                    <p class="text-xs text-gray-500 truncate">{{ $user->hasRole('Guru') || $user->hasRole('Superadmin') || $user->hasRole('Admin') ? 'Guru / Admin' : 'Siswa' }}</p>
                 </div>
                 <!-- Sinyal Titik Merah (Badge) -->
-                <div id="badge-private-{{ $user->id }}" class="hidden absolute right-4 top-1/2 transform -translate-y-1/2 w-3 h-3 bg-red-500 rounded-full shadow-sm animate-pulse"></div>
+                <div id="badge-private-{{ $user->id }}" class="{{ in_array($user->id, $unreadPrivateSenders ?? []) ? '' : 'hidden' }} absolute right-4 top-1/2 transform -translate-y-1/2 w-3 h-3 bg-red-500 rounded-full shadow-sm animate-pulse"></div>
             </button>
             @endforeach
         </div>
@@ -166,15 +171,21 @@
 @endsection
 
 @push('scripts')
-<script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
 <script>
     const myId = {{ auth()->id() }};
-    const isAdmin = {{ auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Guru') ? 'true' : 'false' }};
+    const isAdmin = {{ auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Admin') || auth()->user()->hasRole('Guru') ? 'true' : 'false' }};
     let currentActiveType = null;
     let currentActiveTarget = null;
     let typingTimeout;
+    window.__activeChatRoom = null;
 
-    const pusher = new Pusher('{{ env('PUSHER_APP_KEY') }}', { cluster: '{{ env('PUSHER_APP_CLUSTER') }}' });
+    const pusher = window.flobamorasiPusher || new Pusher(@json(config('services.pusher.key')), { cluster: @json(config('services.pusher.cluster')) });
+
+    function chatEscapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+    }
 
     // ==========================================
     // LANGGANAN KE FORUM
@@ -185,10 +196,10 @@
         forumChannel.bind('mengetik', function(data) { handleTyping(data, 'group', {{ auth()->user()->classroom_id }}); });
         forumChannel.bind('pesan-dihapus', function(data) { handleDeletion(data); });
         forumChannel.bind('pesan-diedit', function(data) { handleUpdate(data); });
-    @elseif(auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Guru'))
+    @elseif(auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Admin') || auth()->user()->hasRole('Guru'))
         @foreach(\App\Models\Classroom::all() as $kls)
             const fCh_{{ $kls->id }} = pusher.subscribe('kelas-{{ $kls->id }}');
-            fCh_{{ $kls->id }}.bind('pesan-baru', function(data) { handleIncoming(data, 'group', {{ $kls->id }}, 'Forum Kelas {{ $kls->name }}'); });
+            fCh_{{ $kls->id }}.bind('pesan-baru', function(data) { handleIncoming(data, 'group', {{ $kls->id }}, 'Forum Kelas {{ addslashes($kls->name) }}'); });
             fCh_{{ $kls->id }}.bind('mengetik', function(data) { handleTyping(data, 'group', {{ $kls->id }}); });
             fCh_{{ $kls->id }}.bind('pesan-dihapus', function(data) { handleDeletion(data); });
             fCh_{{ $kls->id }}.bind('pesan-diedit', function(data) { handleUpdate(data); });
@@ -217,11 +228,15 @@
         if (currentActiveType === type && currentActiveTarget == targetId) {
             renderMessage(data);
             document.getElementById('typing-indicator').classList.add('hidden');
+            if (parseInt(data.sender_id) !== myId && type === 'group') {
+                fetch(`/chat/messages?type=${type}&target_id=${targetId}`).then(() => {
+                    if (window.flobamorasiRefreshUnread) window.flobamorasiRefreshUnread();
+                }).catch(() => {});
+            }
         } else {
             if (parseInt(data.sender_id) !== myId) {
                 const badge = document.getElementById('badge-' + type + '-' + targetId);
                 if(badge) badge.classList.remove('hidden');
-                showNotification(data.sender_name, data.body);
             }
         }
     }
@@ -271,6 +286,7 @@
     function openChat(type, targetId, targetName) {
         currentActiveType = type;
         currentActiveTarget = targetId;
+        window.__activeChatRoom = type + '-' + targetId;
 
         // RESPONSIF HP: Hanya menambah class CSS Media Query
         document.getElementById('sidebar-contacts').classList.add('mobile-hide');
@@ -300,9 +316,10 @@
             if (data.messages && data.messages.length > 0) {
                 data.messages.forEach(msg => renderMessage(msg));
             } else {
-                container.innerHTML = '<div class="text-center text-xs text-gray-400 my-4">Mulai obrolan baru dengan ' + targetName + '</div>';
+                container.innerHTML = '<div class="text-center text-xs text-gray-400 my-4">Mulai obrolan baru dengan ' + chatEscapeHtml(targetName) + '</div>';
             }
             container.scrollTop = container.scrollHeight;
+            if (window.flobamorasiRefreshUnread) window.flobamorasiRefreshUnread();
         });
         
         document.getElementById('message-input').focus();
@@ -312,6 +329,7 @@
     function closeChatMobile() {
         currentActiveType = null;
         currentActiveTarget = null;
+        window.__activeChatRoom = null;
         document.getElementById('sidebar-contacts').classList.remove('mobile-hide');
         document.getElementById('chat-main-area').classList.remove('mobile-show');
     }
@@ -383,9 +401,11 @@
         const isMe = parseInt(data.sender_id) === myId;
         
         // Aturan Tombol: Admin bisa hapus semua. User biasa hanya bisa edit pesan sendiri.
-        const safeText = data.body.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+        const safeBody = chatEscapeHtml(data.body);
+        const safeBodyAttr = safeBody.replace(/"/g, '&quot;');
+        const safeSender = chatEscapeHtml(data.sender_name);
         const btnDelete = isAdmin ? `<button onclick="deleteMessage(${data.id})" class="text-red-300 hover:text-red-600 p-1 mx-1 transition" title="Hapus"><i class="fas fa-trash text-[11px]"></i></button>` : '';
-        const btnEdit = isMe ? `<button onclick="editMessage(${data.id}, '${safeText}')" class="text-[#8cd2f6] hover:text-white p-1 mx-1 transition" title="Edit"><i class="fas fa-edit text-[11px]"></i></button>` : '';
+        const btnEdit = isMe ? `<button data-msg-id="${data.id}" data-msg-body="${safeBodyAttr}" onclick="editMessage(this.dataset.msgId, this.dataset.msgBody)" class="text-[#8cd2f6] hover:text-white p-1 mx-1 transition" title="Edit"><i class="fas fa-edit text-[11px]"></i></button>` : '';
 
         let html = '';
         if (isMe) {
@@ -394,9 +414,9 @@
                 <div class="flex items-end flex-row-reverse max-w-[85%] md:max-w-[75%]">
                     <div>
                         <div id="msg-body-${data.id}" class="bg-[#43A1D5] text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-sm text-sm break-words relative group">
-                            ${data.body}
+                            ${safeBody}
                         </div>
-                        <div class="text-right text-[10px] text-gray-400 mt-1">${data.created_at}</div>
+                        <div class="text-right text-[10px] text-gray-400 mt-1">${chatEscapeHtml(data.created_at)}</div>
                     </div>
                     <!-- Menu Aksi Kiri (Tampil saat di-hover/sentuh) -->
                     <div class="flex flex-col opacity-0 group-hover:opacity-100 transition duration-200 pr-1 pb-4">
@@ -409,19 +429,30 @@
             <div id="msg-container-${data.id}" class="flex justify-start mb-4 group">
                 <div class="max-w-[85%] md:max-w-[75%]">
                     <div class="text-xs font-bold text-[#43A1D5] mb-1 ml-1 flex items-center">
-                        ${data.sender_name} 
+                        ${safeSender} 
                         <span class="opacity-0 group-hover:opacity-100 transition duration-200 ml-2">${btnDelete}</span>
                     </div>
                     <div id="msg-body-${data.id}" class="bg-white border border-gray-200 text-gray-800 rounded-2xl rounded-tl-sm px-4 py-3 shadow-sm text-sm break-words">
-                        ${data.body}
+                        ${safeBody}
                     </div>
-                    <div class="text-left text-[10px] text-gray-400 mt-1 ml-1">${data.created_at}</div>
+                    <div class="text-left text-[10px] text-gray-400 mt-1 ml-1">${chatEscapeHtml(data.created_at)}</div>
                 </div>
             </div>`;
         }
         container.insertAdjacentHTML('beforeend', html);
         container.scrollTop = container.scrollHeight; 
     }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const initType = @json($initialChatType ?? null);
+        const initTarget = @json($initialTargetId ?? null);
+        if (initType && initTarget) {
+            const targetBtn = document.getElementById(`room-btn-${initType}-${initTarget}`);
+            if (targetBtn) {
+                targetBtn.click();
+            }
+        }
+    });
 
     // ==========================================
     // NOTIFIKASI TOAST 

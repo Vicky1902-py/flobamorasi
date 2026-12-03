@@ -194,10 +194,10 @@
             </div>
             
             <div class="flex items-center space-x-4">
-                <span class="text-sm text-gray-400">Design & Developed by</span>
-                <a href="https://wa.me/{{ $landing_settings['developer_wa'] ?? '6282146731290' }}" target="_blank" class="flex items-center space-x-2 bg-white/10 hover:bg-primary transition px-4 py-2 rounded-full text-sm font-semibold">
+                <span class="text-sm text-gray-400">Design &amp; Developed by</span>
+                <a href="https://wa.me/{{ $landing_settings['developer_wa'] ?? '6282146731290' }}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 bg-white/10 hover:bg-primary transition px-4 py-2 rounded-full text-sm font-semibold">
                     <i class="fab fa-whatsapp text-green-400"></i>
-                    <span>Vicky Koroh</span>
+                    <span>{{ $landing_settings['developer_name'] ?? 'Novri Sulyintho Benu' }}</span>
                 </a>
             </div>
         </div>

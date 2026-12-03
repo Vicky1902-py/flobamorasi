@@ -2,100 +2,160 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
+use App\Models\ChatReadState;
+use App\Models\Classroom;
 use App\Models\Message;
 use App\Models\User;
+use App\Services\WebPushService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
     /**
-     * TRIK NINJA: Fungsi broadcast ke Pusher tanpa Composer/Terminal
+     * Broadcast real-time event ke Pusher via HTTP API tanpa paket JS/Node terpisah.
      */
-    private function broadcastPusher($channel, $event, $data)
+    private function broadcastPusher(string $channel, string $event, array $data): void
     {
-        $app_id = env('PUSHER_APP_ID');
-        $key = env('PUSHER_APP_KEY');
-        $secret = env('PUSHER_APP_SECRET');
-        $cluster = env('PUSHER_APP_CLUSTER');
+        $app_id = config('services.pusher.app_id');
+        $key = config('services.pusher.key');
+        $secret = config('services.pusher.secret');
+        $cluster = config('services.pusher.cluster');
 
-        // Pusher mewajibkan isi pesan di-encode JSON dua kali
-        $body = json_encode([
-            'name' => $event,
-            'channels' => [$channel],
-            'data' => json_encode($data) 
-        ]);
+        if (!$app_id || !$key || !$secret || !$cluster) {
+            return;
+        }
 
-        $body_md5 = md5($body);
-        $path = "/apps/{$app_id}/events";
-        
-        $params = [
-            'auth_key' => $key,
-            'auth_timestamp' => time(),
-            'auth_version' => '1.0',
-            'body_md5' => $body_md5,
-        ];
-        
-        // Parameter WAJIB diurutkan sesuai abjad untuk sistem keamanan (Signature) Pusher
-        ksort($params);
+        try {
+            $body = json_encode([
+                'name' => $event,
+                'channels' => [$channel],
+                'data' => json_encode($data),
+            ]);
 
-        $queryString = urldecode(http_build_query($params));
-        $signString = "POST\n{$path}\n{$queryString}";
-        $auth_signature = hash_hmac('sha256', $signString, $secret);
+            $body_md5 = md5($body);
+            $path = "/apps/{$app_id}/events";
 
-        $url = "https://api-{$cluster}.pusher.com{$path}?{$queryString}&auth_signature={$auth_signature}";
+            $params = [
+                'auth_key' => $key,
+                'auth_timestamp' => time(),
+                'auth_version' => '1.0',
+                'body_md5' => $body_md5,
+            ];
 
-        // Tembak pesan kilat menggunakan HTTP bawaan Laravel!
-        Http::withBody($body, 'application/json')->post($url);
+            ksort($params);
+
+            $queryString = urldecode(http_build_query($params));
+            $signString = "POST\n{$path}\n{$queryString}";
+            $auth_signature = hash_hmac('sha256', $signString, $secret);
+
+            $url = "https://api-{$cluster}.pusher.com{$path}?{$queryString}&auth_signature={$auth_signature}";
+
+            Http::timeout(5)->withBody($body, 'application/json')->post($url);
+        } catch (\Throwable $e) {
+            Log::warning('Pusher broadcast error: ' . $e->getMessage());
+        }
     }
 
     /**
      * Tampilkan Halaman Utama Chat
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Ambil data untuk sidebar chat (daftar siswa/guru & kelas)
         $users = User::where('id', '!=', auth()->id())->get();
-        return view('chat.index', compact('users'));
+
+        $unreadPrivateSenders = Message::where('receiver_id', auth()->id())
+            ->where('is_read', false)
+            ->pluck('sender_id')
+            ->unique()
+            ->values()
+            ->toArray();
+
+        $initialChatType = $request->query('type');
+        $initialTargetId = $request->query('target_id');
+
+        return view('chat.index', compact('users', 'unreadPrivateSenders', 'initialChatType', 'initialTargetId'));
     }
 
     /**
-     * Simpan Pesan ke Database & Tembak ke Pusher
+     * Simpan Pesan ke Database, Broadcast Pusher, dan Kirim Web Push ke Perangkat Siswa/Guru
      */
-    public function store(Request $request)
+    public function store(Request $request, WebPushService $webPush)
     {
         $request->validate(['body' => 'required|string']);
 
-        // 1. Simpan ke database kita
         $message = Message::create([
             'sender_id' => auth()->id(),
-            'classroom_id' => $request->classroom_id, // Terisi jika chat grup
-            'receiver_id' => $request->receiver_id,   // Terisi jika chat japri
+            'classroom_id' => $request->classroom_id,
+            'receiver_id' => $request->receiver_id,
             'body' => $request->body,
         ]);
 
-        // 2. Siapkan data yang akan muncul di layar lawan bicara
+        $sender = auth()->user();
+        $isForum = (bool) $request->classroom_id;
+
         $chatData = [
             'id' => $message->id,
-            'sender_id' => auth()->id(),
-            'sender_name' => auth()->user()->name,
+            'sender_id' => $sender->id,
+            'sender_name' => $sender->name,
             'body' => $message->body,
             'created_at' => $message->created_at->format('H:i'),
-            'is_forum' => $request->classroom_id ? true : false
+            'is_forum' => $isForum,
+            'type' => $isForum ? 'group' : 'private',
+            'classroom_id' => $request->classroom_id ? (int) $request->classroom_id : null,
+            'target_id' => $isForum ? (int) $request->classroom_id : (int) $sender->id,
         ];
 
-        // 3. Tentukan saluran/kamar obrolan (Channel)
         if ($request->classroom_id) {
             $channelName = 'kelas-' . $request->classroom_id;
+            $classroom = Classroom::find($request->classroom_id);
+            $roomLabel = $classroom ? ('Forum Kelas ' . $classroom->name) : 'Forum Diskusi Kelas';
+            $chatData['room_label'] = $roomLabel;
+            $chatData['url'] = route('chat.index', ['type' => 'group', 'target_id' => $request->classroom_id]);
+
+            $this->broadcastPusher($channelName, 'pesan-baru', $chatData);
+            $this->broadcastPusher('notifikasi-forum-admin', 'notif-chat', $chatData);
+
+            // Kirim Web Push ke seluruh siswa di kelas + Guru/Admin (kecuali pengirim sendiri)
+            $recipientIds = User::where('id', '!=', $sender->id)
+                ->where('status', 'active')
+                ->where(function ($q) use ($request) {
+                    $q->where('classroom_id', $request->classroom_id)
+                        ->orWhereHas('role', function ($r) {
+                            $r->whereIn('name', ['Superadmin', 'Admin', 'Guru']);
+                        });
+                })
+                ->pluck('id')
+                ->toArray();
+
+            $this->dispatchWebPush($webPush, $recipientIds, [
+                'title' => $roomLabel . ' • ' . $sender->name,
+                'body' => Str::limit($message->body, 140),
+                'url' => $chatData['url'],
+                'tag' => 'flobamorasi-msg-' . $message->id,
+                'icon' => asset('favicon.ico'),
+            ]);
         } else {
-            // Logika kamar Japri (menggabungkan ID yang terkecil dan terbesar agar salurannya sama)
-            $users = [auth()->id(), $request->receiver_id];
+            $users = [$sender->id, (int) $request->receiver_id];
             sort($users);
             $channelName = 'japri-' . $users[0] . '-' . $users[1];
-        }
+            $chatData['room_label'] = 'Pesan Pribadi';
+            $chatData['url'] = route('chat.index', ['type' => 'private', 'target_id' => $sender->id]);
 
-        // 4. Eksekusi tembakan pesan!
-        $this->broadcastPusher($channelName, 'pesan-baru', $chatData);
+            $this->broadcastPusher($channelName, 'pesan-baru', $chatData);
+            $this->broadcastPusher('notifikasi-user-' . (int) $request->receiver_id, 'notif-chat', $chatData);
+
+            $this->dispatchWebPush($webPush, [(int) $request->receiver_id], [
+                'title' => 'Pesan Baru dari ' . $sender->name,
+                'body' => Str::limit($message->body, 140),
+                'url' => $chatData['url'],
+                'tag' => 'flobamorasi-msg-' . $message->id,
+                'icon' => asset('favicon.ico'),
+            ]);
+        }
 
         return response()->json(['success' => true, 'message' => $chatData]);
     }
@@ -110,39 +170,38 @@ class ChatController extends Controller
         $myId = auth()->id();
 
         if ($type === 'group') {
-            // Ambil riwayat chat forum kelas
+            $this->markRoomRead($myId, 'group', (int) $targetId);
             $messages = Message::with('sender')->where('classroom_id', $targetId)->orderBy('created_at', 'asc')->get();
         } else {
-            // --- FITUR BARU: Tandai pesan telah dibaca (Agar Notif Hilang) ---
             try {
                 Message::where('sender_id', $targetId)
-                       ->where('receiver_id', $myId)
-                       ->where('is_read', false)
-                       ->update(['is_read' => true]);
-            } catch(\Exception $e) {}
-            // -----------------------------------------------------------
+                    ->where('receiver_id', $myId)
+                    ->where('is_read', false)
+                    ->update(['is_read' => true]);
+            } catch (\Throwable $e) {
+            }
 
-            // Ambil riwayat chat Japri antara saya dan target
+            $this->markRoomRead($myId, 'private', (int) $targetId);
+
             $messages = Message::with('sender')
                 ->whereNull('classroom_id')
-                ->where(function($q) use ($myId, $targetId) {
-                    $q->where(function($q1) use ($myId, $targetId) {
+                ->where(function ($q) use ($myId, $targetId) {
+                    $q->where(function ($q1) use ($myId, $targetId) {
                         $q1->where('sender_id', $myId)->where('receiver_id', $targetId);
-                    })->orWhere(function($q2) use ($myId, $targetId) {
+                    })->orWhere(function ($q2) use ($myId, $targetId) {
                         $q2->where('sender_id', $targetId)->where('receiver_id', $myId);
                     });
                 })->orderBy('created_at', 'asc')->get();
         }
 
-        // Format datanya agar rapi saat diterima Javascript
-        $formatted = $messages->map(function($msg) {
+        $formatted = $messages->map(function ($msg) {
             return [
                 'id' => $msg->id,
                 'sender_id' => $msg->sender_id,
                 'sender_name' => $msg->sender->name ?? 'Pengguna',
                 'body' => $msg->body,
                 'created_at' => $msg->created_at->format('H:i'),
-                'is_forum' => $msg->classroom_id ? true : false
+                'is_forum' => $msg->classroom_id ? true : false,
             ];
         });
 
@@ -166,10 +225,9 @@ class ChatController extends Controller
             $channelName = 'japri-' . $ids[0] . '-' . $ids[1];
         }
 
-        // Tembakkan sinyal 'mengetik' ke saluran yang sesuai
         $this->broadcastPusher($channelName, 'mengetik', [
             'sender_id' => $myId,
-            'sender_name' => auth()->user()->name
+            'sender_name' => auth()->user()->name,
         ]);
 
         return response()->json(['success' => true]);
@@ -181,8 +239,8 @@ class ChatController extends Controller
     public function destroy($id)
     {
         $message = Message::findOrFail($id);
-        
-        if (!auth()->user()->hasRole('Superadmin') && !auth()->user()->hasRole('Guru')) {
+
+        if (!auth()->user()->hasRole('Superadmin') && !auth()->user()->hasRole('Admin') && !auth()->user()->hasRole('Guru')) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak'], 403);
         }
 
@@ -207,7 +265,7 @@ class ChatController extends Controller
     {
         $request->validate(['body' => 'required|string']);
         $message = Message::findOrFail($id);
-        
+
         if ($message->sender_id !== auth()->id()) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak'], 403);
         }
@@ -224,9 +282,52 @@ class ChatController extends Controller
 
         $this->broadcastPusher($channelName, 'pesan-diedit', [
             'id' => $id,
-            'body' => $message->body
+            'body' => $message->body,
         ]);
 
         return response()->json(['success' => true]);
+    }
+
+    private function markRoomRead(int $userId, string $roomType, int $roomId): void
+    {
+        if (!Schema::hasTable('chat_read_states') || $roomId <= 0) {
+            return;
+        }
+
+        try {
+            $maxMessageId = $roomType === 'group'
+                ? Message::where('classroom_id', $roomId)->max('id')
+                : Message::whereNull('classroom_id')
+                    ->where(function ($q) use ($userId, $roomId) {
+                        $q->where(function ($q1) use ($userId, $roomId) {
+                            $q1->where('sender_id', $userId)->where('receiver_id', $roomId);
+                        })->orWhere(function ($q2) use ($userId, $roomId) {
+                            $q2->where('sender_id', $roomId)->where('receiver_id', $userId);
+                        });
+                    })->max('id');
+
+            ChatReadState::updateOrCreate(
+                [
+                    'user_id' => $userId,
+                    'room_type' => $roomType,
+                    'room_id' => $roomId,
+                ],
+                [
+                    'last_read_message_id' => $maxMessageId,
+                    'last_read_at' => now(),
+                ]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('ChatReadState update error: ' . $e->getMessage());
+        }
+    }
+
+    private function dispatchWebPush(WebPushService $webPush, array $recipientIds, array $payload): void
+    {
+        try {
+            $webPush->sendToUsers($recipientIds, $payload);
+        } catch (\Throwable $e) {
+            Log::warning('WebPush dispatch error: ' . $e->getMessage());
+        }
     }
 }

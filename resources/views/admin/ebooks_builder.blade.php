@@ -116,8 +116,9 @@
 
                         <!-- Form Tambah Materi -->
                         <div id="lesson_form_{{ $chapter->id }}" class="hidden bg-[#E5F3FA]/30 p-5 border-b border-gray-200">
-                            <form action="{{ route('ebooks.lessons.store', $chapter->id) }}" method="POST" enctype="multipart/form-data" class="bg-white p-4 rounded-xl border border-[#43A1D5]/30 shadow-sm relative">
+                            <form action="{{ route('ebooks.lessons.store', $chapter->id) }}" method="POST" enctype="multipart/form-data" onsubmit="handleLessonFormSubmit(event, {{ $chapter->id }})" class="bg-white p-4 rounded-xl border border-[#43A1D5]/30 shadow-sm relative">
                                 @csrf
+                                <input type="hidden" name="uploaded_document_url" value="">
                                 <button type="button" onclick="toggleLessonForm({{ $chapter->id }})" class="absolute top-3 right-3 text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
                                 <h5 class="text-sm font-bold text-[#1C3B70] mb-3">Tambah Materi ke {{ $chapter->title }}</h5>
                                 
@@ -152,16 +153,28 @@
                                 <!-- AREA UPLOAD FILE ATAU LINK VIDEO -->
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 bg-gray-50 p-3 rounded-lg border border-gray-100">
                                     <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-1"><i class="fas fa-file-upload text-[#43A1D5] mr-1"></i> Upload File (PDF/Soal Tugas)</label>
-                                        <input type="file" name="document_file" class="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white file:text-[#43A1D5] file:border file:border-gray-200 hover:file:bg-gray-50">
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1"><i class="fas fa-file-upload text-[#43A1D5] mr-1"></i> Upload File (PDF &gt; 25 MB didukung s/d 250 MB)</label>
+                                        <input type="file" name="document_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" class="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-white file:text-[#43A1D5] file:border file:border-gray-200 hover:file:bg-gray-50">
+                                        <p class="text-[11px] text-gray-400 mt-1">File di atas 1.5 MB otomatis diunggah bertahap (Chunked Upload) agar tidak gagal di server.</p>
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-gray-700 mb-1"><i class="fab fa-youtube text-red-500 mr-1"></i> Atau Tempel URL (Video Khusus)</label>
+                                        <label class="block text-xs font-semibold text-gray-700 mb-1"><i class="fab fa-youtube text-red-500 mr-1"></i> Atau Tempel URL (Video/Dokumen)</label>
                                         <input type="url" name="media_url" placeholder="https://youtube.com/watch?v=..." class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:border-[#43A1D5] outline-none bg-white">
                                     </div>
                                 </div>
+
+                                <!-- Progress Bar Chunked Upload -->
+                                <div id="upload-progress-box-{{ $chapter->id }}" class="hidden mb-4 p-3 rounded-lg bg-blue-50 border border-blue-200">
+                                    <div class="flex justify-between items-center text-xs font-semibold text-[#1C3B70] mb-1.5">
+                                        <span id="upload-status-text-{{ $chapter->id }}">Menyiapkan unggahan...</span>
+                                        <span id="upload-percent-text-{{ $chapter->id }}">0%</span>
+                                    </div>
+                                    <div class="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
+                                        <div id="upload-progress-bar-{{ $chapter->id }}" class="bg-[#43A1D5] h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+                                    </div>
+                                </div>
                                 
-                                <button type="submit" class="bg-[#43A1D5] hover:bg-blue-500 text-white text-sm font-bold py-2 px-6 rounded-lg transition shadow-md">Simpan Materi</button>
+                                <button type="submit" id="submit-btn-{{ $chapter->id }}" class="bg-[#43A1D5] hover:bg-blue-500 text-white text-sm font-bold py-2 px-6 rounded-lg transition shadow-md">Simpan Materi</button>
                             </form>
                         </div>
 
@@ -228,6 +241,95 @@
         } else {
             form.classList.add('hidden');
         }
+    }
+
+    async function handleLessonFormSubmit(event, chapterId) {
+        const form = event.target;
+        const fileInput = form.querySelector('input[name="document_file"]');
+        const uploadedUrlInput = form.querySelector('input[name="uploaded_document_url"]');
+        const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+        // File kecil <= 1.5 MB atau tidak ada file: submit normal
+        const chunkThreshold = 1.5 * 1024 * 1024;
+        if (!file || file.size <= chunkThreshold || (uploadedUrlInput && uploadedUrlInput.value)) {
+            return true;
+        }
+
+        event.preventDefault();
+
+        const progressBox = document.getElementById('upload-progress-box-' + chapterId);
+        const statusText = document.getElementById('upload-status-text-' + chapterId);
+        const percentText = document.getElementById('upload-percent-text-' + chapterId);
+        const progressBar = document.getElementById('upload-progress-bar-' + chapterId);
+        const submitBtn = document.getElementById('submit-btn-' + chapterId);
+
+        progressBox.classList.remove('hidden', 'bg-red-50', 'border-red-200');
+        progressBox.classList.add('bg-blue-50', 'border-blue-200');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Mengunggah File...';
+
+        const chunkSize = 1536 * 1024; // 1.5 MB per chunk
+        const totalChunks = Math.ceil(file.size / chunkSize);
+        const uploadId = 'up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        const totalMb = (file.size / (1024 * 1024)).toFixed(1);
+
+        try {
+            let finalUrl = null;
+
+            for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+                const start = chunkIndex * chunkSize;
+                const end = Math.min(file.size, start + chunkSize);
+                const chunkBlob = file.slice(start, end);
+
+                const formData = new FormData();
+                formData.append('_token', '{{ csrf_token() }}');
+                formData.append('upload_id', uploadId);
+                formData.append('chunk_index', chunkIndex);
+                formData.append('total_chunks', totalChunks);
+                formData.append('original_name', file.name);
+                formData.append('target', 'lesson');
+                formData.append('chunk', chunkBlob, file.name + '.part');
+
+                const uploadedMb = (end / (1024 * 1024)).toFixed(1);
+                const pct = Math.round(((chunkIndex + 1) / totalChunks) * 100);
+                statusText.textContent = `Mengunggah ${file.name} (${uploadedMb} / ${totalMb} MB)...`;
+                percentText.textContent = pct + '%';
+                progressBar.style.width = pct + '%';
+
+                const resp = await fetch('{{ route("ebooks.upload-chunk") }}', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: formData
+                });
+
+                const result = await resp.json();
+                if (!resp.ok || !result.success) {
+                    throw new Error(result.message || 'Gagal mengunggah bagian file.');
+                }
+                if (result.completed && result.url) {
+                    finalUrl = result.url;
+                }
+            }
+
+            if (!finalUrl) {
+                throw new Error('Server tidak mengembalikan URL file hasil unggahan.');
+            }
+
+            uploadedUrlInput.value = finalUrl;
+            // Matikan input file agar form submit kedua tidak mengunggah ulang file besar
+            fileInput.disabled = true;
+            statusText.textContent = 'Unggahan selesai! Menyimpan materi...';
+            form.submit();
+        } catch (err) {
+            progressBox.classList.remove('bg-blue-50', 'border-blue-200');
+            progressBox.classList.add('bg-red-50', 'border-red-200');
+            statusText.textContent = 'Gagal: ' + (err.message || 'Terjadi kesalahan jaringan.');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = 'Simpan Materi';
+            fileInput.disabled = false;
+        }
+
+        return false;
     }
 </script>
 @endpush

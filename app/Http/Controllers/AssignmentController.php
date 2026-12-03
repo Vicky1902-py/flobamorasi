@@ -46,7 +46,7 @@ class AssignmentController extends Controller
             'classroom_id' => 'required|exists:classrooms,id',
             'deadline_date' => 'required|date',
             'description' => 'nullable|string',
-            'attachment_file' => 'nullable|file|max:150000', // Maks 150MB
+            'attachment_file' => 'nullable|file|max:262144', // Maks 256MB
         ]);
 
         $data = $request->except('attachment_file');
@@ -116,7 +116,7 @@ class AssignmentController extends Controller
     {
         $request->validate([
             'answer_text' => 'nullable|string',
-            'answer_file' => 'nullable|file|max:150000',
+            'answer_file' => 'nullable|file|max:262144',
         ]);
 
         // Pastikan minimal salah satu diisi (teks atau file)

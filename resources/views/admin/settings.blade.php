@@ -124,10 +124,16 @@
                 <textarea name="about_description" rows="4" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">{{ $settings['about_description'] ?? "Flobamorasi LMS hadir untuk mengubah cara siswa mempelajari sejarah lokal dan materi akademik lainnya.\n\nDengan sistem E-Book Interaktif, guru dapat menyisipkan modul teks, video edukasi, dan dokumen PDF dalam satu alur pembelajaran yang mudah dipahami." }}</textarea>
             </div>
 
-            <div class="mb-8">
-                <label class="block text-sm font-semibold text-gray-700 mb-2">Nomor WhatsApp Developer/Admin (Footer)</label>
-                <input type="text" name="developer_wa" value="{{ $settings['developer_wa'] ?? '6282146731290' }}" placeholder="Contoh: 628123456789" class="w-full md:w-1/2 px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
-                <p class="text-xs text-gray-400 mt-1">Gunakan kode negara (62) tanpa tanda plus (+).</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Nama Pengembang (Footer Design &amp; Developed by)</label>
+                    <input type="text" name="developer_name" value="{{ $settings['developer_name'] ?? 'Novri Sulyintho Benu' }}" placeholder="Novri Sulyintho Benu" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Nomor WhatsApp Developer/Admin (Footer)</label>
+                    <input type="text" name="developer_wa" value="{{ $settings['developer_wa'] ?? '6282146731290' }}" placeholder="Contoh: 628123456789" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
+                    <p class="text-xs text-gray-400 mt-1">Gunakan kode negara (62) tanpa tanda plus (+).</p>
+                </div>
             </div>
 
             <!-- Tombol Simpan -->

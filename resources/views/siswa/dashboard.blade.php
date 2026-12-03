@@ -66,22 +66,16 @@
 
     <!-- PINTASAN LIVE CHAT (Dengan Notifikasi) -->
     @php
-        $unreadCount = 0;
-        try {
-            // Hitung jumlah chat japri yang belum dibaca siswa ini
-            $unreadCount = \App\Models\Message::where('receiver_id', auth()->id())->where('is_read', false)->count();
-        } catch(\Exception $e) {}
+        $unreadCount = \App\Http\Controllers\PushNotificationController::getUnreadCountsForUser(auth()->user())['total_unread'] ?? 0;
     @endphp
     <a href="{{ route('chat.index') }}" class="bg-gradient-to-r from-[#43A1D5] to-blue-600 rounded-3xl p-6 md:p-8 text-white shadow-[0_8px_30px_rgb(67,161,213,0.3)] hover:shadow-[0_8px_40px_rgb(67,161,213,0.5)] transition transform hover:-translate-y-1 flex flex-col md:flex-row items-center justify-between group block border border-blue-400/30">
         <div class="flex items-center text-left mb-4 md:mb-0 space-x-6">
             <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-3xl shrink-0 group-hover:scale-110 group-hover:rotate-12 transition duration-300 relative">
                 <i class="fas fa-comments"></i>
                 <!-- Titik Notifikasi Angka -->
-                @if($unreadCount > 0)
-                    <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center border-2 border-blue-500 shadow-md animate-bounce">
-                        {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-                    </span>
-                @endif
+                <span id="dashboard-chat-badge" class="{{ $unreadCount > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-7 h-7 rounded-full flex items-center justify-center border-2 border-blue-500 shadow-md animate-bounce">
+                    {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                </span>
             </div>
             <div>
                 <h3 class="text-2xl font-bold mb-1">Ruang Diskusi & Live Chat</h3>

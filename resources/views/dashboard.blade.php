@@ -130,11 +130,7 @@
             
             <!-- Kartu Pintasan Live Chat (Dengan Notifikasi) -->
             @php
-                $unreadCount = 0;
-                try {
-                    // Hitung jumlah chat japri yang belum dibaca user ini
-                    $unreadCount = \App\Models\Message::where('receiver_id', auth()->id())->where('is_read', false)->count();
-                } catch(\Exception $e) {}
+                $unreadCount = \App\Http\Controllers\PushNotificationController::getUnreadCountsForUser(auth()->user())['total_unread'] ?? 0;
             @endphp
             <a href="{{ route('chat.index') }}" class="bg-gradient-to-r from-[#43A1D5] to-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-blue-500/30 hover:shadow-xl hover:-translate-y-1 transition transform flex items-center justify-between group block">
                 <div>
@@ -144,11 +140,9 @@
                 <div class="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center text-2xl group-hover:scale-110 transition relative">
                     <i class="fas fa-comments"></i>
                     <!-- Titik Notifikasi Angka -->
-                    @if($unreadCount > 0)
-                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-[11px] font-bold w-6 h-6 rounded-full flex items-center justify-center border-2 border-blue-500 shadow-md animate-bounce">
-                            {{ $unreadCount > 99 ? '99+' : $unreadCount }}
-                        </span>
-                    @endif
+                    <span id="dashboard-chat-badge" class="{{ $unreadCount > 0 ? '' : 'hidden' }} absolute -top-1 -right-1 bg-red-500 text-white text-[11px] font-bold w-6 h-6 rounded-full flex items-center justify-center border-2 border-blue-500 shadow-md animate-bounce">
+                        {{ $unreadCount > 99 ? '99+' : $unreadCount }}
+                    </span>
                 </div>
             </a>
 

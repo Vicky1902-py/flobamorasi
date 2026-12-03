@@ -68,7 +68,7 @@ class SettingController extends Controller
         // 6. Menyimpan Seluruh Data Teks Halaman Utama
         $landingTextKeys = [
             'hero_badge', 'hero_title', 'hero_subtitle', 
-            'about_title', 'about_video_url', 'about_description', 'developer_wa'
+            'about_title', 'about_video_url', 'about_description', 'developer_name', 'developer_wa'
         ];
 
         foreach ($landingTextKeys as $key) {
