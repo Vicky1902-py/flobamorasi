@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flobamorasi.my.id - Dalam Proses</title>
+    
+    <!-- Memuat FontAwesome untuk Ikon Resolusi Tinggi -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Reset & Fullscreen Layout */
+        body, html {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #1a1a2e; /* Warna latar belakang gelap modern */
+            font-family: 'Montserrat', 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+        
+        .container {
+            text-align: center;
+            padding: 20px;
+            z-index: 10;
+        }
+        
+        /* Teknik CSS Teks 3D */
+        .title-3d {
+            font-size: 10vw; /* Responsif memenuhi layar */
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.1;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            text-shadow: 
+                0 1px 0 #cccccc,
+                0 2px 0 #c9c9c9,
+                0 3px 0 #bbbbbb,
+                0 4px 0 #b9b9b9,
+                0 5px 0 #aaaaaa,
+                0 6px 1px rgba(0,0,0,.1),
+                0 0 5px rgba(0,0,0,.1),
+                0 1px 3px rgba(0,0,0,.3),
+                0 3px 5px rgba(0,0,0,.2),
+                0 5px 10px rgba(0,0,0,.25),
+                0 10px 10px rgba(0,0,0,.2),
+                0 20px 20px rgba(0,0,0,.15);
+        }
+        
+        /* Keterangan & Animasi */
+        .subtitle {
+            margin-top: 40px;
+            font-size: 2vw;
+            color: #e94560; /* Warna aksen yang kontras dan menarik */
+            font-weight: 500;
+            letter-spacing: 3px;
+            animation: pulse 2s infinite;
+        }
+
+        /* --- STYLING BARU UNTUK IKON & WHATSAPP --- */
+        .icon-container {
+            margin-top: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .tech-icon {
+            font-size: 2.5rem;
+            color: #55557b; /* Warna ikon statis yang elegan */
+            transition: transform 0.3s ease, color 0.3s ease, text-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .tech-icon:hover {
+            color: #00d2ff; /* Warna neon saat disentuh */
+            transform: translateY(-8px) scale(1.1);
+            text-shadow: 0 0 15px rgba(0, 210, 255, 0.6);
+        }
+
+        .wa-button {
+            margin-top: 35px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background-color: #25D366;
+            color: #ffffff;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(37, 211, 102, 0.3);
+            border: 2px solid transparent;
+        }
+
+        .wa-button:hover {
+            background-color: #128C7E;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.5);
+            border-color: #ffffff;
+        }
+        
+        /* Optimasi Tampilan di HP (Mobile Responsive) */
+        @media (max-width: 768px) {
+            .title-3d { font-size: 12vw; word-break: break-word; }
+            .subtitle { font-size: 4vw; margin-top: 25px; }
+            .tech-icon { font-size: 2rem; gap: 15px; }
+            .wa-button { font-size: 1.1rem; padding: 10px 25px; }
+        }
+        
+        /* Keyframe Animasi Denyut */
+        @keyframes pulse {
+            0% { opacity: 0.7; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.02); }
+            100% { opacity: 0.7; transform: scale(0.98); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Teks Utama 3D -->
+        <h1 class="title-3d">Flobamorasi<br>.my.id</h1>
+        <div class="subtitle">Situs ini dalam Proses, Design by. Vicky Koroh</div>
+        
+        <!-- Deretan Ikon Koding dan AI -->
+        <div class="icon-container">
+            <i class="fas fa-robot tech-icon" title="Artificial Intelligence"></i>
+            <i class="fas fa-brain tech-icon" title="Machine Learning"></i>
+            <i class="fas fa-laptop-code tech-icon" title="Web Development"></i>
+            <i class="fas fa-code tech-icon" title="Coding & Programming"></i>
+            <i class="fab fa-php tech-icon" title="PHP Developer"></i>
+            <i class="fab fa-laravel tech-icon" title="Laravel Framework"></i>
+        </div>
+
+        <!-- Tombol Kontak WhatsApp (Mengarahkan langsung ke chat) -->
+        <a href="https://wa.me/6282146731290" class="wa-button" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-whatsapp"></i> 082146731290
+        </a>
+    </div>
+</body>
+</html>
