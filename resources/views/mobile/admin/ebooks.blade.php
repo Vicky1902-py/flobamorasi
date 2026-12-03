@@ -87,12 +87,21 @@
                         <h4 class="text-sm font-extrabold text-gray-800 line-clamp-2">{{ $ebook->title }}</h4>
                         <p class="text-[11px] text-gray-400 mt-0.5">{{ $ebook->teacher->name ?? 'Guru' }}</p>
                     </div>
-                    <div class="flex items-center justify-end space-x-2 pt-2.5 mt-2 border-t border-gray-50">
-                        <a href="{{ route('ebooks.show', $ebook->id) }}" class="px-3 py-1.5 rounded-lg bg-green-50 text-green-700 text-[11px] font-bold"><i class="fas fa-eye mr-1"></i> Baca</a>
-                        <a href="{{ route('ebooks.builder', $ebook->id) }}" class="px-3 py-1.5 rounded-lg bg-[#E5F3FA] text-[#1C3B70] text-[11px] font-bold"><i class="fas fa-edit mr-1"></i> Materi</a>
+                    <div class="flex items-center justify-end space-x-1.5 pt-2.5 mt-2 border-t border-gray-50">
+                        <a href="{{ route('ebooks.show', $ebook->id) }}" class="px-2.5 py-1.5 rounded-lg bg-green-50 text-green-700 text-[11px] font-bold"><i class="fas fa-eye mr-1"></i>Baca</a>
+                        <button type="button"
+                            data-id="{{ $ebook->id }}"
+                            data-title="{{ $ebook->title }}"
+                            data-subject="{{ $ebook->subject_id }}"
+                            data-teacher="{{ $ebook->teacher_id }}"
+                            data-status="{{ $ebook->status }}"
+                            data-description="{{ $ebook->description }}"
+                            onclick="openEditEbookModal(this)"
+                            class="px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold"><i class="fas fa-sliders-h mr-1"></i>Info</button>
+                        <a href="{{ route('ebooks.builder', $ebook->id) }}" class="px-2.5 py-1.5 rounded-lg bg-[#E5F3FA] text-[#1C3B70] text-[11px] font-bold"><i class="fas fa-edit mr-1"></i>Materi</a>
                         <form action="{{ route('ebooks.destroy', $ebook->id) }}" method="POST" onsubmit="return confirm('Hapus E-Book ini?');">
                             @csrf @method('DELETE')
-                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-500 text-[11px]"><i class="fas fa-trash-alt"></i></button>
+                            <button type="submit" class="px-2 py-1.5 rounded-lg bg-red-50 text-red-500 text-[11px]"><i class="fas fa-trash-alt"></i></button>
                         </form>
                     </div>
                 </div>
@@ -102,4 +111,52 @@
         @endforelse
     </div>
 </div>
+
+<!-- Bottom Sheet Edit Info E-Book -->
+<div id="edit-ebook-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+        <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mt-3 mb-1"></div>
+        <div class="px-5 py-3 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-sm font-extrabold text-gray-800">Edit Info &amp; Status E-Book</h3>
+            <button type="button" onclick="closeEditEbookModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="edit-ebook-form" action="" method="POST" enctype="multipart/form-data" class="p-5 space-y-3 overflow-y-auto">
+            @csrf @method('PUT')
+            <input type="text" name="title" id="edit-ebook-title" required placeholder="Judul E-Book" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+            <div class="grid grid-cols-2 gap-2">
+                <select name="subject_id" id="edit-ebook-subject" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                    @foreach($subjects as $sub)<option value="{{ $sub->id }}">{{ $sub->name }}</option>@endforeach
+                </select>
+                <select name="status" id="edit-ebook-status" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                    <option value="archived">Archived</option>
+                </select>
+            </div>
+            <select name="teacher_id" id="edit-ebook-teacher" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                @foreach($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->name }}</option>@endforeach
+            </select>
+            <input type="file" name="cover_image" class="w-full text-xs text-gray-500">
+            <textarea name="description" id="edit-ebook-desc" rows="2" placeholder="Deskripsi singkat" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none"></textarea>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#1C3B70] text-white font-bold text-xs shadow-sm">Simpan Perubahan</button>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function openEditEbookModal(btn) {
+        document.getElementById('edit-ebook-form').action = `/ebooks/${btn.dataset.id}`;
+        document.getElementById('edit-ebook-title').value = btn.dataset.title || '';
+        document.getElementById('edit-ebook-subject').value = btn.dataset.subject || '';
+        document.getElementById('edit-ebook-teacher').value = btn.dataset.teacher || '';
+        document.getElementById('edit-ebook-status').value = btn.dataset.status || 'draft';
+        document.getElementById('edit-ebook-desc').value = btn.dataset.description || '';
+        document.getElementById('edit-ebook-modal').classList.remove('hidden');
+    }
+    function closeEditEbookModal() {
+        document.getElementById('edit-ebook-modal').classList.add('hidden');
+    }
+</script>
+@endpush
 @endsection

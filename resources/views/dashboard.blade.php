@@ -66,29 +66,46 @@
             <!-- Bagian Bawah Kiri (Aktivitas & Statistik) -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
-                <!-- Widget: New Activity (Aktivitas Sistem Dummy) -->
+                <!-- Widget: New Activity (Aktivitas Nyata Sistem) -->
                 <div>
                     <h2 class="text-xl font-bold text-gray-800 mb-5">Aktivitas Baru</h2>
                     <div class="bg-white rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 p-6 h-[400px] flex flex-col">
                         <div class="relative flex-1 overflow-y-auto custom-scrollbar pr-2 space-y-6">
                             <div class="absolute top-2 bottom-2 left-[7px] w-0.5 bg-gray-100 z-0"></div>
 
+                            @forelse($recentActivities ?? [] as $actIndex => $act)
+                            <div class="relative z-10 pl-6 {{ $actIndex >= 4 ? 'extra-activity-item hidden' : '' }}">
+                                <div class="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-white border-4 {{ $act['color'] ?? 'border-blue-400' }}"></div>
+                                <h4 class="text-xs font-semibold text-gray-500 mb-1">{{ $act['category'] }}</h4>
+                                <p class="font-bold text-gray-800 text-sm mb-2">{{ $act['title'] }}</p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-6 h-6 rounded-full bg-[#E5F3FA] text-[#1C3B70] overflow-hidden text-center text-xs font-bold leading-6">{{ strtoupper(substr($act['actor'] ?? 'U', 0, 1)) }}</div>
+                                        <span class="text-xs font-medium text-gray-600">{{ $act['actor'] }}</span>
+                                    </div>
+                                    <span class="text-xs text-gray-400">{{ $act['time'] ? \Carbon\Carbon::parse($act['time'])->diffForHumans() : 'Baru saja' }}</span>
+                                </div>
+                            </div>
+                            @empty
                             <div class="relative z-10 pl-6">
                                 <div class="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-white border-4 border-orange-400"></div>
                                 <h4 class="text-xs font-semibold text-gray-500 mb-1">Sistem LMS</h4>
-                                <p class="font-bold text-gray-800 text-sm mb-3">Selamat Datang di Flobamorasi!</p>
+                                <p class="font-bold text-gray-800 text-sm mb-3">Selamat Datang di Flobamorasi! Belum ada aktivitas baru tercatat.</p>
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center space-x-2">
                                         <div class="w-6 h-6 rounded-full bg-gray-200 overflow-hidden text-center text-xs font-bold leading-6">A</div>
-                                        <span class="text-xs font-medium text-gray-600">Admin</span>
+                                        <span class="text-xs font-medium text-gray-600">Sistem</span>
                                     </div>
                                     <span class="text-xs text-gray-400">Hari Ini</span>
                                 </div>
                             </div>
+                            @endforelse
                         </div>
-                        <button class="w-full mt-4 bg-[#E5F3FA] hover:bg-[#d0ecf9] text-[#43A1D5] font-bold py-2.5 rounded-xl transition text-sm">
-                            Lihat Semua
+                        @if(($recentActivities ?? collect())->count() > 4)
+                        <button type="button" id="toggleActivitiesBtn" onclick="toggleMoreActivities()" class="w-full mt-4 bg-[#E5F3FA] hover:bg-[#d0ecf9] text-[#43A1D5] font-bold py-2.5 rounded-xl transition text-sm">
+                            Lihat Semua ({{ $recentActivities->count() }})
                         </button>
+                        @endif
                     </div>
                 </div>
 
@@ -112,14 +129,25 @@
 
                     <!-- Mini Cards (Info Dinamis) -->
                     <div class="grid grid-cols-2 gap-4">
-                        <div class="bg-[#E5F3FA] rounded-2xl p-5 text-center flex flex-col justify-center transition hover:shadow-md cursor-pointer">
-                            <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Siswa</h4>
-                            <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalStudents }}</span>
-                        </div>
-                        <div class="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 text-center flex flex-col justify-center transition hover:border-[#43A1D5] cursor-pointer">
-                            <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Kelas</h4>
-                            <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalClassrooms }}</span>
-                        </div>
+                        @if(auth()->user()->hasRole('Superadmin') || auth()->user()->hasRole('Admin'))
+                            <a href="{{ route('users.index') }}" class="bg-[#E5F3FA] rounded-2xl p-5 text-center flex flex-col justify-center transition hover:shadow-md cursor-pointer">
+                                <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Siswa</h4>
+                                <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalStudents }}</span>
+                            </a>
+                            <a href="{{ route('academics.index') }}" class="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 text-center flex flex-col justify-center transition hover:border-[#43A1D5] cursor-pointer">
+                                <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Kelas</h4>
+                                <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalClassrooms }}</span>
+                            </a>
+                        @else
+                            <div class="bg-[#E5F3FA] rounded-2xl p-5 text-center flex flex-col justify-center">
+                                <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Siswa</h4>
+                                <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalStudents }}</span>
+                            </div>
+                            <div class="bg-white border border-gray-100 shadow-sm rounded-2xl p-5 text-center flex flex-col justify-center">
+                                <h4 class="text-[#43A1D5] text-sm font-semibold mb-2">Total Kelas</h4>
+                                <span class="text-3xl font-bold text-[#1C3B70]">{{ $totalClassrooms }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -172,7 +200,8 @@
                 
                 <div class="space-y-4">
                     @forelse($latestLessons as $lesson)
-                    <a href="{{ route('ebooks.show', $lesson->chapter->course->id ?? 0) }}" class="bg-white rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 p-4 flex items-center justify-between hover:border-[#43A1D5] hover:shadow-md transition cursor-pointer block group">
+                    @if($lesson->chapter && $lesson->chapter->course)
+                    <a href="{{ route('ebooks.show', ['id' => $lesson->chapter->course->id, 'lesson' => $lesson->id]) }}" class="bg-white rounded-2xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-100 p-4 flex items-center justify-between hover:border-[#43A1D5] hover:shadow-md transition cursor-pointer block group">
                         <div class="flex items-center space-x-4">
                             <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg
                                 {{ $lesson->type == 'video' ? 'bg-red-50 text-red-500' : 
@@ -181,11 +210,12 @@
                             </div>
                             <div>
                                 <h4 class="font-bold text-gray-800 text-sm group-hover:text-[#43A1D5] transition">{{ $lesson->title }}</h4>
-                                <p class="text-xs text-gray-400 mt-0.5">{{ $lesson->chapter->course->title ?? 'Buku Dihapus' }}</p>
+                                <p class="text-xs text-gray-400 mt-0.5">{{ $lesson->chapter->course->title }}</p>
                             </div>
                         </div>
                         <i class="fas fa-chevron-right text-gray-300 text-sm group-hover:text-[#43A1D5] transition"></i>
                     </a>
+                    @endif
                     @empty
                     <div class="text-center text-sm text-gray-400 italic py-4">Belum ada modul materi.</div>
                     @endforelse
@@ -198,6 +228,17 @@
 
 @push('scripts')
 <script>
+    function toggleMoreActivities() {
+        const items = document.querySelectorAll('.extra-activity-item');
+        const btn = document.getElementById('toggleActivitiesBtn');
+        if (!items.length || !btn) return;
+        const showingMore = !items[0].classList.contains('hidden');
+        items.forEach(el => el.classList.toggle('hidden', showingMore));
+        btn.textContent = showingMore
+            ? 'Lihat Semua (' + (items.length + 4) + ')'
+            : 'Tampilkan Lebih Sedikit';
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         const ctx = document.getElementById('statsChart').getContext('2d');
         
@@ -208,11 +249,10 @@
         new Chart(ctx, {
             type: 'line',
             data: {
-                labels: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+                labels: {!! json_encode($chartLabels ?? ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']) !!},
                 datasets: [{
-                    label: 'Aktivitas Login',
-                    // Data grafiknya masih statis (dummy) agar tampilan tetap bagus
-                    data: [2, 5, 4, 8, 3, 7, 5],
+                    label: 'Aktivitas Harian',
+                    data: {!! json_encode($chartData ?? [0, 0, 0, 0, 0, 0, 0]) !!},
                     borderColor: '#43A1D5', 
                     backgroundColor: gradient, 
                     borderWidth: 2,
@@ -243,9 +283,9 @@
                     },
                     y: {
                         grid: { color: '#f3f4f6', drawBorder: false },
-                        ticks: { font: { size: 10 }, color: '#9ca3af', stepSize: 2 },
-                        min: 0,
-                        max: 10
+                        ticks: { font: { size: 10 }, color: '#9ca3af', stepSize: 1, precision: 0 },
+                        beginAtZero: true,
+                        suggestedMax: 5
                     }
                 }
             }

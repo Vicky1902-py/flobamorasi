@@ -108,7 +108,7 @@
                             <input type="checkbox" name="remember" class="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer">
                             <span class="ml-2">Ingat saya</span>
                         </label>
-                        <a href="#" class="text-sm text-primary hover:text-blue-700 transition font-medium">Lupa password?</a>
+                        <button type="button" onclick="alert('Silakan hubungi Admin Sekolah atau Guru kelas Anda untuk melakukan reset kata sandi.')" class="text-sm text-primary hover:text-blue-700 transition font-medium">Lupa password?</button>
                     </div>
 
                     <!-- Tombol Masuk -->
@@ -117,31 +117,8 @@
                     </button>
                 </form>
 
-                <!-- Pemisah -->
-                <div class="mt-8 relative flex items-center justify-center">
-                    <div class="absolute inset-0 flex items-center">
-                        <div class="w-full border-t border-gray-100"></div>
-                    </div>
-                    <div class="relative bg-white px-4 text-xs text-gray-400 font-medium">
-                        atau masuk dengan
-                    </div>
-                </div>
-
-                <!-- Tombol Media Sosial -->
-                <div class="mt-6 flex justify-center gap-4">
-                    <button class="w-12 h-12 flex items-center justify-center border border-gray-100 rounded-xl hover:bg-blue-50 hover:text-primary hover:border-blue-100 transition-all text-gray-400 shadow-sm">
-                        <i class="fab fa-google text-lg"></i>
-                    </button>
-                    <button class="w-12 h-12 flex items-center justify-center border border-gray-100 rounded-xl hover:bg-blue-50 hover:text-primary hover:border-blue-100 transition-all text-gray-400 shadow-sm">
-                        <i class="fab fa-facebook-f text-lg"></i>
-                    </button>
-                    <button class="w-12 h-12 flex items-center justify-center border border-gray-100 rounded-xl hover:bg-blue-50 hover:text-primary hover:border-blue-100 transition-all text-gray-400 shadow-sm">
-                        <i class="fas fa-th text-lg"></i>
-                    </button>
-                </div>
-                
-                <div class="mt-8 text-center text-sm text-gray-500">
-                    Belum punya akun? <a href="#" class="text-gray-800 font-medium hover:text-primary transition">Daftar di sini</a>
+                <div class="mt-8 pt-6 border-t border-gray-100 text-center text-xs text-gray-500">
+                    Belum punya akun? <span class="text-gray-700 font-semibold">Hubungi Admin atau Guru kelas untuk aktivasi akun.</span>
                 </div>
             </div>
         </div>

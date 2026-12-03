@@ -55,7 +55,7 @@
                 @endphp
                 <p class="text-lg font-bold {{ $isOverdue ? 'text-red-500' : 'text-gray-800' }}">
                     {{ $deadline->format('d M Y') }}<br>
-                    <span class="text-sm">{{ $deadline->format('H:i') }} WITA</span>
+                    <span class="text-sm">{{ $deadline->format('H:i') }} {{ config('app.timezone') === 'Asia/Makassar' ? 'WITA' : config('app.timezone') }}</span>
                 </p>
                 <div class="mt-4 pt-4 border-t border-gray-200">
                     <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Terkumpul</p>

@@ -32,13 +32,22 @@
                         <th class="py-4 px-6 font-semibold w-16">No</th>
                         <th class="py-4 px-6 font-semibold">Nama Lengkap</th>
                         <th class="py-4 px-6 font-semibold">Username / Email</th>
-                        <th class="py-4 px-6 font-semibold text-center">Rata-rata LKS</th>
-                        <th class="py-4 px-6 font-semibold text-center">Nilai Kuis</th>
-                        <th class="py-4 px-6 font-semibold text-center">Aktivitas</th>
+                        <th class="py-4 px-6 font-semibold text-center">Rata-rata Tugas</th>
+                        <th class="py-4 px-6 font-semibold text-center">LKS &amp; Materi Selesai</th>
+                        <th class="py-4 px-6 font-semibold text-center">Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($classroom->users as $index => $student)
+                    @php
+                        $stat = $studentStats[$student->id] ?? [
+                            'assignment_submitted' => 0,
+                            'assignment_avg' => null,
+                            'lks_submitted' => 0,
+                            'lks_avg' => null,
+                            'lessons_completed' => 0,
+                        ];
+                    @endphp
                     <tr class="border-b border-gray-50 hover:bg-gray-50/80 transition">
                         <td class="py-4 px-6 font-medium text-gray-400">{{ $index + 1 }}</td>
                         <td class="py-4 px-6 font-bold text-gray-800 flex items-center space-x-3">
@@ -52,15 +61,35 @@
                             <p class="text-xs">{{ $student->email }}</p>
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <span class="text-gray-400 text-xs italic">Belum ada tugas</span>
+                            @if($stat['assignment_avg'] !== null)
+                                <span class="font-bold text-primary text-sm">{{ $stat['assignment_avg'] }}</span>
+                                <span class="block text-[11px] text-gray-400">{{ $stat['assignment_submitted'] }} tugas</span>
+                            @elseif($stat['assignment_submitted'] > 0)
+                                <span class="text-amber-600 text-xs font-semibold">{{ $stat['assignment_submitted'] }} menunggu nilai</span>
+                            @else
+                                <span class="text-gray-400 text-xs italic">Belum ada tugas</span>
+                            @endif
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <span class="text-gray-400 text-xs italic">Belum ada kuis</span>
+                            @if($stat['lks_avg'] !== null)
+                                <span class="font-bold text-purple-600 text-sm">{{ $stat['lks_avg'] }}</span>
+                                <span class="block text-[11px] text-gray-400">{{ $stat['lks_submitted'] }} LKS • {{ $stat['lessons_completed'] }} materi</span>
+                            @elseif($stat['lks_submitted'] > 0 || $stat['lessons_completed'] > 0)
+                                <span class="text-xs font-semibold text-gray-700">{{ $stat['lks_submitted'] }} LKS • {{ $stat['lessons_completed'] }} materi</span>
+                            @else
+                                <span class="text-gray-400 text-xs italic">Belum ada aktivitas</span>
+                            @endif
                         </td>
                         <td class="py-4 px-6 text-center">
-                            <span class="inline-flex items-center text-green-500 text-xs font-semibold bg-green-50 px-2 py-1 rounded-md">
-                                <i class="fas fa-circle text-[8px] mr-1.5"></i> Aktif
-                            </span>
+                            @if(($student->status ?? 'active') === 'active')
+                                <span class="inline-flex items-center text-green-600 text-xs font-semibold bg-green-50 px-2.5 py-1 rounded-md">
+                                    <i class="fas fa-circle text-[8px] mr-1.5"></i> Aktif
+                                </span>
+                            @else
+                                <span class="inline-flex items-center text-red-600 text-xs font-semibold bg-red-50 px-2.5 py-1 rounded-md">
+                                    <i class="fas fa-circle text-[8px] mr-1.5"></i> Nonaktif
+                                </span>
+                            @endif
                         </td>
                     </tr>
                     @empty

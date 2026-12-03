@@ -104,6 +104,11 @@ class PushNotificationController extends Controller
 
             if ($user->hasRole('Siswa') && $user->classroom_id) {
                 $groupUnread = self::countUnreadForumForUser($user->id, $user->classroom_id, $user->created_at);
+            } elseif ($user->hasRole('Superadmin') || $user->hasRole('Admin') || $user->hasRole('Guru')) {
+                $classroomIds = \App\Models\Classroom::pluck('id');
+                foreach ($classroomIds as $cid) {
+                    $groupUnread += self::countUnreadForumForUser($user->id, (int) $cid, $user->created_at);
+                }
             }
         } catch (\Throwable $e) {
             // Keep default 0 on missing table during setup

@@ -85,16 +85,28 @@ class ChatController extends Controller
      */
     public function store(Request $request, WebPushService $webPush)
     {
-        $request->validate(['body' => 'required|string']);
+        $request->validate([
+            'body' => 'required|string',
+            'classroom_id' => 'nullable|integer|exists:classrooms,id',
+            'receiver_id' => 'nullable|integer|exists:users,id',
+        ]);
+
+        if (!$request->filled('classroom_id') && !$request->filled('receiver_id')) {
+            return response()->json(['success' => false, 'message' => 'Target chat harus diisi.'], 422);
+        }
+
+        $sender = auth()->user();
+        if ($request->filled('classroom_id') && $sender->hasRole('Siswa') && (int) $sender->classroom_id !== (int) $request->classroom_id) {
+            return response()->json(['success' => false, 'message' => 'Akses forum kelas ditolak.'], 403);
+        }
 
         $message = Message::create([
-            'sender_id' => auth()->id(),
+            'sender_id' => $sender->id,
             'classroom_id' => $request->classroom_id,
             'receiver_id' => $request->receiver_id,
             'body' => $request->body,
         ]);
 
-        $sender = auth()->user();
         $isForum = (bool) $request->classroom_id;
 
         $chatData = [
@@ -170,6 +182,9 @@ class ChatController extends Controller
         $myId = auth()->id();
 
         if ($type === 'group') {
+            if (auth()->user()->hasRole('Siswa') && (int) auth()->user()->classroom_id !== (int) $targetId) {
+                return response()->json(['success' => false, 'message' => 'Akses forum kelas ditolak.'], 403);
+            }
             $this->markRoomRead($myId, 'group', (int) $targetId);
             $messages = Message::with('sender')->where('classroom_id', $targetId)->orderBy('created_at', 'asc')->get();
         } else {

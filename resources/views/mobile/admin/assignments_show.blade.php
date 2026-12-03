@@ -18,6 +18,26 @@
     <div class="bg-green-50 border border-green-200 p-3 rounded-2xl text-xs text-green-700 font-semibold">{{ session('success') }}</div>
     @endif
 
+    @php
+        $tzLabel = config('app.timezone') === 'Asia/Makassar' ? 'WITA' : config('app.timezone');
+    @endphp
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-bold">{{ $assignment->course->title ?? 'Mata Pelajaran' }}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-600 text-[10px] font-bold">
+                <i class="far fa-clock mr-1"></i>{{ \Carbon\Carbon::parse($assignment->deadline_date)->format('d M Y, H:i') }} {{ $tzLabel }}
+            </span>
+        </div>
+        @if($assignment->description)
+            <p class="text-xs text-gray-600 leading-relaxed">{{ $assignment->description }}</p>
+        @endif
+        @if($assignment->attachment_url)
+            <a href="{{ asset($assignment->attachment_url) }}" target="_blank" class="inline-flex items-center px-3 py-2 rounded-xl bg-gray-50 border border-gray-200 text-xs font-bold text-gray-700">
+                <i class="fas fa-paperclip text-purple-500 mr-1.5"></i> Lihat Lampiran Soal
+            </a>
+        @endif
+    </div>
+
     <div class="space-y-3.5">
         @forelse($assignment->submissions as $submission)
             <div class="bg-white rounded-2xl border {{ $submission->score !== null ? 'border-green-200' : 'border-purple-200' }} shadow-xs p-4 space-y-3">

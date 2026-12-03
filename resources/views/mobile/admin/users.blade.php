@@ -59,6 +59,9 @@
                     <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 {{ ($user->role->name ?? '') === 'Superadmin' ? 'bg-purple-100 text-purple-700' : (($user->role->name ?? '') === 'Guru' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700') }}">
                         {{ $user->role->name ?? 'N/A' }}
                     </span>
+                    @if($user->status === 'inactive')
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0 bg-red-100 text-red-600">Nonaktif</span>
+                    @endif
                 </div>
                 <p class="text-[11px] text-gray-500 truncate mt-0.5">{{ $user->username }} • {{ $user->email }}</p>
                 @if($user->classroom)
@@ -66,14 +69,66 @@
                 @endif
             </div>
 
-            @if(auth()->id() != $user->id)
-            <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Hapus pengguna ini?');">
-                @csrf @method('DELETE')
-                <button type="submit" class="p-2.5 rounded-xl bg-red-50 text-red-500 text-xs shrink-0"><i class="fas fa-trash-alt"></i></button>
-            </form>
-            @endif
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <button type="button"
+                    data-id="{{ $user->id }}"
+                    data-name="{{ $user->name }}"
+                    data-username="{{ $user->username }}"
+                    data-email="{{ $user->email }}"
+                    data-role="{{ $user->role_id }}"
+                    data-classroom="{{ $user->classroom_id }}"
+                    data-status="{{ $user->status ?? 'active' }}"
+                    onclick="openEditUserModal(this)"
+                    class="p-2.5 rounded-xl bg-blue-50 text-[#1C3B70] text-xs"><i class="fas fa-edit"></i></button>
+                @if(auth()->id() != $user->id)
+                <form action="{{ route('users.destroy', $user->id) }}" method="POST" onsubmit="return confirm('Hapus pengguna ini?');">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="p-2.5 rounded-xl bg-red-50 text-red-500 text-xs"><i class="fas fa-trash-alt"></i></button>
+                </form>
+                @endif
+            </div>
         </div>
         @endforeach
+    </div>
+</div>
+
+<!-- Mobile Bottom Sheet Edit User -->
+<div id="editUserModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-gray-100">
+            <h3 class="text-sm font-extrabold text-gray-800"><i class="fas fa-user-edit text-[#43A1D5] mr-1.5"></i> Edit Pengguna</h3>
+            <button type="button" onclick="closeEditUserModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center"><i class="fas fa-times text-xs"></i></button>
+        </div>
+        <form id="editUserForm" method="POST" class="space-y-3">
+            @csrf @method('PUT')
+            <input type="text" name="name" id="edit_user_name" placeholder="Nama Lengkap" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+            <input type="text" name="username" id="edit_user_username" placeholder="Username" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+            <input type="email" name="email" id="edit_user_email" placeholder="Email" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+            <div class="grid grid-cols-2 gap-2">
+                <select name="role_id" id="edit_user_role" onchange="toggleEditKelasInput()" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                    @foreach($roles as $role)
+                        <option value="{{ $role->id }}">{{ $role->name }}</option>
+                    @endforeach
+                </select>
+                <select name="status" id="edit_user_status" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
+                </select>
+            </div>
+            <div id="edit_classroom_field" class="hidden">
+                <select name="classroom_id" id="edit_user_classroom" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs outline-none">
+                    <option value="">-- Pilih Kelas --</option>
+                    @foreach($classrooms as $class)
+                        <option value="{{ $class->id }}">{{ $class->grade_level }} - {{ $class->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <input type="password" name="password" id="edit_user_password" placeholder="Password Baru (kosongkan jika tetap)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeEditUserModal()" class="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
+                <button type="submit" class="flex-1 py-3 rounded-xl bg-[#43A1D5] text-white font-bold text-xs shadow-sm">Simpan</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -83,6 +138,26 @@
         const sel = document.getElementById('role_select');
         const txt = sel.options[sel.selectedIndex]?.text || '';
         document.getElementById('classroom_field').classList.toggle('hidden', txt.toLowerCase() !== 'siswa');
+    }
+    function toggleEditKelasInput() {
+        const sel = document.getElementById('edit_user_role');
+        const txt = sel.options[sel.selectedIndex]?.text || '';
+        document.getElementById('edit_classroom_field').classList.toggle('hidden', txt.toLowerCase() !== 'siswa');
+    }
+    function openEditUserModal(btn) {
+        document.getElementById('editUserForm').action = "{{ url('/users') }}/" + btn.dataset.id;
+        document.getElementById('edit_user_name').value = btn.dataset.name || '';
+        document.getElementById('edit_user_username').value = btn.dataset.username || '';
+        document.getElementById('edit_user_email').value = btn.dataset.email || '';
+        document.getElementById('edit_user_role').value = btn.dataset.role || '';
+        document.getElementById('edit_user_classroom').value = btn.dataset.classroom || '';
+        document.getElementById('edit_user_status').value = btn.dataset.status || 'active';
+        document.getElementById('edit_user_password').value = '';
+        toggleEditKelasInput();
+        document.getElementById('editUserModal').classList.remove('hidden');
+    }
+    function closeEditUserModal() {
+        document.getElementById('editUserModal').classList.add('hidden');
     }
     function filterMobileUsers(q) {
         const needle = (q || '').toLowerCase().trim();

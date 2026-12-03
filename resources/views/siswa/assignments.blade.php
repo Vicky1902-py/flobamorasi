@@ -116,13 +116,13 @@
 
                         <!-- Tombol Submit -->
                         @if(!$submission || $submission->score === null)
-                            @if(!$isOverdue || $submission)
+                            @if(!$isOverdue)
                                 <button type="submit" class="bg-[#43A1D5] hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-xl shadow-md transition flex items-center">
                                     <i class="fas fa-paper-plane mr-2"></i> {{ $submission ? 'Perbarui Jawaban' : 'Kirim Jawaban' }}
                                 </button>
                             @else
                                 <div class="p-4 bg-red-50 text-red-600 rounded-xl font-bold text-center border border-red-100">
-                                    Batas waktu pengumpulan sudah terlewat. Anda tidak dapat mengirim jawaban lagi.
+                                    Batas waktu pengumpulan sudah terlewat. Anda tidak dapat mengirim atau memperbarui jawaban lagi.
                                 </div>
                             @endif
                         @else

@@ -25,7 +25,7 @@
 </IfModule>
 
 <IfModule mod_setenvif.c>
-    SetEnvIfNoCase Request_URI "\.pdf$" no-gzip dont-vary
+    SetEnvIfNoCase Request_URI "(/pdf|/cover-pdf|\.pdf)$" no-gzip dont-vary
 </IfModule>
 
 <IfModule mod_headers.c>

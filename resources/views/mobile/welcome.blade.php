@@ -1,12 +1,19 @@
+@php
+    $landingPrimary = $landing_settings['primary_color'] ?? ($global_theme->primary_color ?? '#43A1D5');
+    $landingLogo = $landing_settings['logo_path'] ?? ($global_theme->logo_path ?? null);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="{{ $landing_settings['primary_color'] ?? '#43A1D5' }}">
+    <meta name="theme-color" content="{{ $landingPrimary }}">
     <title>{{ $landing_settings['app_name'] ?? 'Flobamorasi LMS' }}</title>
 
     <link rel="manifest" href="{{ asset('manifest.json') }}">
+    @if(isset($global_theme) && $global_theme->favicon_path)
+        <link rel="icon" href="{{ asset($global_theme->favicon_path) }}">
+    @endif
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -16,7 +23,7 @@
                 extend: {
                     fontFamily: { sans: ['Poppins', 'sans-serif'] },
                     colors: {
-                        primary: '{{ $landing_settings['primary_color'] ?? '#43A1D5' }}',
+                        primary: '{{ $landingPrimary }}',
                         secondary: '#1C3B70',
                     }
                 }
@@ -29,8 +36,8 @@
     <!-- Mobile App Top Navbar -->
     <nav class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 h-16 flex items-center justify-between shadow-xs">
         <div class="flex items-center space-x-2.5">
-            @if(isset($landing_settings['logo_path']) && $landing_settings['logo_path'])
-                <img src="{{ asset($landing_settings['logo_path']) }}" alt="Logo" class="h-9">
+            @if($landingLogo)
+                <img src="{{ asset($landingLogo) }}" alt="Logo" class="h-9">
             @else
                 <div class="w-9 h-9 bg-gradient-to-tr from-secondary to-primary text-white rounded-xl flex items-center justify-center font-bold">
                     <i class="fas fa-book-reader"></i>

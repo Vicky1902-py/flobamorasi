@@ -23,8 +23,25 @@
                 <input type="text" name="app_name" value="{{ $settings['app_name'] ?? 'Flobamorasi' }}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
             </div>
             <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi Singkat LMS</label>
+                <textarea name="app_description" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">{{ $settings['app_description'] ?? '' }}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Email Kontak</label>
+                    <input type="email" name="contact_email" value="{{ $settings['contact_email'] ?? '' }}" placeholder="admin@sekolah.sch.id" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Telepon / WA</label>
+                    <input type="text" name="contact_phone" value="{{ $settings['contact_phone'] ?? '' }}" placeholder="08..." class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
+                </div>
+            </div>
+            <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Warna Utama</label>
-                <input type="color" name="primary_color" value="{{ $theme->primary_color ?? '#0ea5e9' }}" class="h-10 w-16 rounded border border-gray-200">
+                <div class="flex items-center space-x-2.5">
+                    <input type="color" name="primary_color" value="{{ $theme->primary_color ?? '#0ea5e9' }}" oninput="document.getElementById('mobile_primary_color_hex').value = this.value" class="h-10 w-16 rounded border border-gray-200">
+                    <input type="text" id="mobile_primary_color_hex" value="{{ $theme->primary_color ?? '#0ea5e9' }}" readonly class="flex-1 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs text-gray-500">
+                </div>
             </div>
         </div>
 
@@ -33,6 +50,10 @@
             <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Logo Baru</label>
                 <input type="file" name="logo" accept="image/*" class="w-full text-xs text-gray-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Favicon Browser (.ico / .png)</label>
+                <input type="file" name="favicon" accept=".ico,image/png,image/svg+xml,image/webp" class="w-full text-xs text-gray-500">
             </div>
             <div>
                 <label class="block text-xs font-bold text-gray-700 mb-1">Ilustrasi Halaman Login</label>

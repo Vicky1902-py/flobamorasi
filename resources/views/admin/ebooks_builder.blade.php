@@ -106,8 +106,23 @@
                                     <p class="text-xs text-gray-500 mt-1">{{ $chapter->description }}</p>
                                 @endif
                             </div>
-                            <div class="flex items-center space-x-3">
+                            <div class="flex items-center space-x-2">
                                 <span class="text-xs font-bold bg-white border border-gray-200 text-gray-400 px-2 py-1 rounded">Urutan: {{ $chapter->sort_order }}</span>
+                                <button type="button"
+                                    data-id="{{ $chapter->id }}"
+                                    data-title="{{ $chapter->title }}"
+                                    data-description="{{ $chapter->description }}"
+                                    data-order="{{ $chapter->sort_order }}"
+                                    onclick="openEditChapterModal(this)"
+                                    class="text-xs bg-white border border-gray-200 hover:border-amber-400 hover:text-amber-600 text-gray-600 px-2.5 py-1.5 rounded-lg font-medium transition" title="Edit Bab">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <form action="{{ route('ebooks.chapters.destroy', $chapter->id) }}" method="POST" onsubmit="return confirm('Hapus Bab ini beserta semua materinya?');" class="m-0">
+                                    @csrf @method('DELETE')
+                                    <button type="submit" class="text-xs bg-white border border-gray-200 hover:border-red-400 hover:text-red-500 text-gray-500 px-2.5 py-1.5 rounded-lg font-medium transition" title="Hapus Bab">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
                                 <button onclick="toggleLessonForm({{ $chapter->id }})" class="text-sm bg-white border border-gray-200 hover:border-[#43A1D5] hover:text-[#43A1D5] text-gray-600 px-3 py-1.5 rounded-lg font-medium transition flex items-center shadow-sm">
                                     <i class="fas fa-plus mr-1"></i> Materi
                                 </button>
@@ -200,15 +215,50 @@
                                             @endif
                                         </div>
                                     </div>
-                                    <div class="flex items-center">
-    <button onclick="alert('Fitur Edit Materi akan kita bangun di tahap berikutnya!')" class="text-gray-400 hover:text-[#43A1D5] p-2" title="Edit Materi"><i class="fas fa-edit"></i></button>
-    <form action="{{ route('ebooks.lessons.destroy', $lesson->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus materi ini secara permanen?');">
-        @csrf
-        @method('DELETE')
-        <button type="submit" class="text-gray-400 hover:text-red-500 p-2" title="Hapus Materi"><i class="fas fa-trash-alt"></i></button>
-    </form>
-</div>
+                                    <div class="flex items-center space-x-1">
+                                        @if($lesson->type == 'interactive')
+                                            <button type="button" onclick="document.getElementById('lks-subs-{{ $lesson->id }}').classList.toggle('hidden')" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 transition mr-1" title="Lihat Jawaban Siswa">
+                                                <i class="fas fa-inbox mr-1"></i> Jawaban ({{ $lesson->submissions->count() }})
+                                            </button>
+                                        @endif
+                                        <button type="button"
+                                            data-id="{{ $lesson->id }}"
+                                            data-title="{{ $lesson->title }}"
+                                            data-type="{{ $lesson->type }}"
+                                            data-content="{{ $lesson->content }}"
+                                            data-url="{{ $lesson->media_url }}"
+                                            data-order="{{ $lesson->sort_order }}"
+                                            onclick="openEditLessonModal(this)"
+                                            class="text-gray-400 hover:text-[#43A1D5] p-2" title="Edit Materi"><i class="fas fa-edit"></i></button>
+                                        <form action="{{ route('ebooks.lessons.destroy', $lesson->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus materi ini secara permanen?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-gray-400 hover:text-red-500 p-2" title="Hapus Materi"><i class="fas fa-trash-alt"></i></button>
+                                        </form>
+                                    </div>
                                 </div>
+                                @if($lesson->type == 'interactive')
+                                <div id="lks-subs-{{ $lesson->id }}" class="hidden mx-3 mb-3 p-3.5 rounded-xl bg-purple-50/40 border border-purple-100 space-y-2.5">
+                                    <h6 class="text-xs font-bold text-purple-900">Pengumpulan LKS: {{ $lesson->title }}</h6>
+                                    @forelse($lesson->submissions as $lksSub)
+                                    <div class="bg-white p-3 rounded-lg border border-purple-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                        <div class="text-xs space-y-1">
+                                            <p class="font-bold text-gray-800">{{ $lksSub->user->name ?? 'Siswa' }} <span class="text-gray-400 font-normal">• {{ $lksSub->created_at->format('d M Y H:i') }}</span></p>
+                                            @if($lksSub->answer_text)<p class="text-gray-600">{{ $lksSub->answer_text }}</p>@endif
+                                            @if($lksSub->answer_file_url)<a href="{{ asset($lksSub->answer_file_url) }}" target="_blank" class="text-blue-600 font-bold underline inline-block"><i class="fas fa-paperclip mr-1"></i>Lihat File</a>@endif
+                                        </div>
+                                        <form action="{{ route('ebooks.lessons.grade', $lksSub->id) }}" method="POST" class="flex items-center space-x-2 shrink-0">
+                                            @csrf
+                                            <input type="number" name="score" min="0" max="100" value="{{ $lksSub->score }}" placeholder="Nilai" required class="w-16 px-2 py-1.5 rounded border border-gray-200 text-xs font-bold text-center">
+                                            <input type="text" name="teacher_feedback" value="{{ $lksSub->teacher_feedback }}" placeholder="Feedback" class="w-36 px-2 py-1.5 rounded border border-gray-200 text-xs">
+                                            <button type="submit" class="px-3 py-1.5 rounded bg-purple-600 text-white text-xs font-bold">Simpan</button>
+                                        </form>
+                                    </div>
+                                    @empty
+                                    <p class="text-xs text-gray-400 italic">Belum ada siswa yang mengumpulkan tugas ini.</p>
+                                    @endforelse
+                                </div>
+                                @endif
                             @empty
                                 <div class="p-4 text-center text-sm text-gray-400 italic">
                                     Belum ada materi di bab ini.
@@ -232,6 +282,93 @@
     </div>
 </div>
 
+<!-- Modal Edit Bab -->
+<div id="edit-chapter-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-base font-bold text-gray-800">Edit Bab</h3>
+            <button type="button" onclick="closeEditChapterModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="edit-chapter-form" action="" method="POST" class="p-6 space-y-4">
+            @csrf @method('PUT')
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Judul Bab</label>
+                <input type="text" name="title" id="edit-chapter-title" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Urutan Tampil</label>
+                <input type="number" name="sort_order" id="edit-chapter-order" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi Singkat</label>
+                <textarea name="description" id="edit-chapter-desc" rows="2" class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none"></textarea>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeEditChapterModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 text-sm font-bold">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-[#1C3B70] text-white text-sm font-bold">Simpan Bab</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Materi -->
+<div id="edit-lesson-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-base font-bold text-gray-800">Edit Materi / Tugas</h3>
+            <button type="button" onclick="closeEditLessonModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="edit-lesson-form" action="" method="POST" enctype="multipart/form-data" onsubmit="handleLessonFormSubmit(event, 'edit')" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            @csrf @method('PUT')
+            <input type="hidden" name="uploaded_document_url" value="">
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Judul Materi / Tugas</label>
+                <input type="text" name="title" id="edit-lesson-title" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Tipe Konten</label>
+                    <select name="type" id="edit-lesson-type" required class="w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm outline-none">
+                        <option value="text">Artikel / Teks</option>
+                        <option value="video">Video (YouTube)</option>
+                        <option value="document">Upload E-Book / PDF</option>
+                        <option value="interactive">Tugas / Lembar Kerja (LKS)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Urutan</label>
+                    <input type="number" name="sort_order" id="edit-lesson-order" required class="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Isi Teks / Instruksi</label>
+                <textarea name="content" id="edit-lesson-content" rows="3" class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none"></textarea>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Ganti File PDF / Dokumen (Opsional, s/d 250 MB)</label>
+                <input type="file" name="document_file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip" class="w-full text-xs text-gray-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">URL Media / Video</label>
+                <input type="url" name="media_url" id="edit-lesson-url" class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none">
+            </div>
+            <div id="upload-progress-box-edit" class="hidden p-3 rounded-lg bg-blue-50 border border-blue-200">
+                <div class="flex justify-between text-xs font-semibold text-[#1C3B70] mb-1">
+                    <span id="upload-status-text-edit">Mengunggah...</span>
+                    <span id="upload-percent-text-edit">0%</span>
+                </div>
+                <div class="w-full bg-blue-100 rounded-full h-2 overflow-hidden">
+                    <div id="upload-progress-bar-edit" class="bg-[#43A1D5] h-2 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeEditLessonModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 text-sm font-bold">Batal</button>
+                <button type="submit" id="submit-btn-edit" class="px-5 py-2 rounded-lg bg-[#43A1D5] text-white text-sm font-bold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     function toggleLessonForm(chapterId) {
@@ -241,6 +378,30 @@
         } else {
             form.classList.add('hidden');
         }
+    }
+
+    function openEditChapterModal(btn) {
+        document.getElementById('edit-chapter-form').action = `/chapters/${btn.dataset.id}`;
+        document.getElementById('edit-chapter-title').value = btn.dataset.title || '';
+        document.getElementById('edit-chapter-desc').value = btn.dataset.description || '';
+        document.getElementById('edit-chapter-order').value = btn.dataset.order || '1';
+        document.getElementById('edit-chapter-modal').classList.remove('hidden');
+    }
+    function closeEditChapterModal() {
+        document.getElementById('edit-chapter-modal').classList.add('hidden');
+    }
+
+    function openEditLessonModal(btn) {
+        document.getElementById('edit-lesson-form').action = `/lessons/${btn.dataset.id}`;
+        document.getElementById('edit-lesson-title').value = btn.dataset.title || '';
+        document.getElementById('edit-lesson-type').value = btn.dataset.type || 'text';
+        document.getElementById('edit-lesson-content').value = btn.dataset.content || '';
+        document.getElementById('edit-lesson-url').value = btn.dataset.url || '';
+        document.getElementById('edit-lesson-order').value = btn.dataset.order || '1';
+        document.getElementById('edit-lesson-modal').classList.remove('hidden');
+    }
+    function closeEditLessonModal() {
+        document.getElementById('edit-lesson-modal').classList.add('hidden');
     }
 
     async function handleLessonFormSubmit(event, chapterId) {

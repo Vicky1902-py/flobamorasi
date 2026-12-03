@@ -57,6 +57,24 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-3 space-y-3">
+            @php
+                $coverIsDocument = $course->cover_image && !preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $course->cover_image);
+            @endphp
+            @if($coverIsDocument)
+                <button
+                    type="button"
+                    data-id=""
+                    data-title="Dokumen Utama: {{ $course->title }}"
+                    data-type="document"
+                    data-content=""
+                    data-url="{{ asset($course->cover_image) }}"
+                    data-pdf-url="{{ route('ebooks.cover.pdf', $course->id) }}"
+                    onclick="selectLessonButton(this)"
+                    class="lesson-nav-btn w-full text-left px-3.5 py-3 rounded-xl bg-blue-50 border border-blue-200 text-xs md:text-sm font-bold text-[#1C3B70] hover:bg-[#E5F3FA] transition flex items-center space-x-2.5">
+                    <i class="fas fa-file-pdf text-blue-600 w-4 text-center"></i>
+                    <span class="truncate">Dokumen Utama (PDF)</span>
+                </button>
+            @endif
             @forelse($course->chapters as $chapter)
                 <div class="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
                     <div class="bg-gray-100/60 px-3 py-2.5 border-b border-gray-100">
@@ -75,6 +93,7 @@
                                 data-content="{{ $lesson->content }}"
                                 data-url="{{ $lesson->media_url }}"
                                 data-pdf-url="{{ route('ebooks.lessons.pdf', $lesson->id) }}"
+                                data-submission='@json(($myLessonSubmissions[$lesson->id] ?? null))'
                                 onclick="selectLessonButton(this)"
                                 class="lesson-nav-btn text-left px-3.5 py-2.5 text-xs md:text-sm text-gray-600 hover:bg-[#E5F3FA] hover:text-[#43A1D5] focus:bg-[#E5F3FA] focus:text-[#43A1D5] transition border-b border-gray-50 last:border-0 flex items-start space-x-2.5 w-full outline-none group">
 
@@ -110,6 +129,16 @@
 
         <!-- STATE 1: WELCOME -->
         <div id="welcome-state" class="w-full h-full flex flex-col items-center justify-center p-8 text-center overflow-y-auto">
+            @if(session('success'))
+            <div class="mb-4 px-4 py-3 rounded-xl bg-green-50 border border-green-200 text-green-700 text-sm font-semibold max-w-md w-full">
+                <i class="fas fa-check-circle mr-1.5"></i> {{ session('success') }}
+            </div>
+            @endif
+            @if($errors->any())
+            <div class="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold max-w-md w-full">
+                <i class="fas fa-exclamation-circle mr-1.5"></i> {{ $errors->first() }}
+            </div>
+            @endif
             <span class="px-3 py-1 bg-blue-50 text-[#43A1D5] text-xs font-bold rounded-full mb-4 inline-block tracking-widest">MODE BACA</span>
             <h1 class="text-2xl md:text-4xl font-bold text-gray-900 mb-3">{{ $course->title }}</h1>
             <p class="text-gray-500 max-w-xl mb-8 text-sm md:text-base">{{ $course->description }}</p>
@@ -272,7 +301,8 @@
             btn.dataset.type,
             btn.dataset.content,
             btn.dataset.url,
-            btn.dataset.pdfUrl
+            btn.dataset.pdfUrl,
+            btn.dataset.submission ? JSON.parse(btn.dataset.submission) : null
         );
     }
 
@@ -282,7 +312,13 @@
         return clean.endsWith('.pdf');
     }
 
-    function renderContent(lessonId, title, type, contentText, mediaUrl, pdfStreamUrl) {
+    function getGoogleDrivePreviewUrl(url) {
+        if (!url) return null;
+        const m = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        return m ? `https://drive.google.com/file/d/${m[1]}/preview` : null;
+    }
+
+    function renderContent(lessonId, title, type, contentText, mediaUrl, pdfStreamUrl, existingSubmission = null) {
         cleanupPdfViewer();
 
         document.getElementById('welcome-state').classList.add('hidden');
@@ -290,17 +326,21 @@
         contentState.classList.remove('hidden');
         contentState.classList.add('flex');
 
+        const effectiveType = (type === 'text' && mediaUrl && mediaUrl.trim() !== '') ? 'document' : type;
+        const hasPdf = isPdfUrl(mediaUrl);
+        const drivePreviewUrl = getGoogleDrivePreviewUrl(mediaUrl);
+
         document.getElementById('content-title').innerText = title;
         const badge = document.getElementById('content-badge');
 
-        let displayType = type;
-        if (type === 'interactive') displayType = 'Tugas / LKS';
-        if (type === 'document') displayType = isPdfUrl(mediaUrl) ? 'Modul PDF' : 'Dokumen';
+        let displayType = effectiveType;
+        if (effectiveType === 'interactive') displayType = 'Tugas / LKS';
+        if (effectiveType === 'document') displayType = hasPdf ? 'Modul PDF' : 'Dokumen';
         badge.innerText = displayType;
 
-        if (type === 'video') { badge.className = 'px-2.5 py-1 bg-red-50 text-red-600 text-[11px] font-bold rounded-full uppercase'; }
-        else if (type === 'document') { badge.className = 'px-2.5 py-1 bg-blue-50 text-blue-600 text-[11px] font-bold rounded-full uppercase'; }
-        else if (type === 'interactive') { badge.className = 'px-2.5 py-1 bg-purple-50 text-purple-600 text-[11px] font-bold rounded-full uppercase'; }
+        if (effectiveType === 'video') { badge.className = 'px-2.5 py-1 bg-red-50 text-red-600 text-[11px] font-bold rounded-full uppercase'; }
+        else if (effectiveType === 'document') { badge.className = 'px-2.5 py-1 bg-blue-50 text-blue-600 text-[11px] font-bold rounded-full uppercase'; }
+        else if (effectiveType === 'interactive') { badge.className = 'px-2.5 py-1 bg-purple-50 text-purple-600 text-[11px] font-bold rounded-full uppercase'; }
         else { badge.className = 'px-2.5 py-1 bg-gray-100 text-gray-600 text-[11px] font-bold rounded-full uppercase'; }
 
         const body = document.getElementById('content-body');
@@ -308,7 +348,7 @@
         body.innerHTML = '';
 
         // Buka lebar penuh tanpa batasan max-w-4xl untuk dokumen PDF agar gambar dan tulisan terbaca jelas
-        if (type === 'document' && isPdfUrl(mediaUrl)) {
+        if (effectiveType === 'document' && hasPdf) {
             body.className = 'w-full max-w-none flex-1 flex flex-col min-h-0 p-0';
             scrollWrapper.className = 'flex-1 overflow-hidden bg-slate-800 min-h-0 flex flex-col';
         } else {
@@ -321,27 +361,29 @@
         // 1. Tampilkan Teks / Instruksi (Jika Ada)
         if (contentText && contentText.trim() !== '') {
             const formattedText = escapeHtml(contentText).replace(/\n/g, '<br>');
-            let boxClass = type === 'interactive' ? 'border-purple-200 bg-purple-50/30 shadow-purple-900/5' : 'border-gray-100 bg-white shadow-sm';
-            let marginClass = (type === 'document' && isPdfUrl(mediaUrl)) ? 'm-3 md:m-4 mb-2 p-4 md:p-5' : 'mb-8 p-6 md:p-10';
+            let boxClass = effectiveType === 'interactive' ? 'border-purple-200 bg-purple-50/30 shadow-purple-900/5' : 'border-gray-100 bg-white shadow-sm';
+            let marginClass = (effectiveType === 'document' && hasPdf) ? 'm-3 md:m-4 mb-2 p-4 md:p-5' : 'mb-8 p-6 md:p-10';
             htmlString += `<div class="prose max-w-none text-gray-700 leading-relaxed rounded-2xl border ${boxClass} ${marginClass}">`;
-            if (type === 'interactive') {
+            if (effectiveType === 'interactive') {
                 htmlString += `<h4 class="text-purple-800 font-bold mb-4 flex items-center"><i class="fas fa-clipboard-list mr-2"></i> Instruksi Tugas:</h4>`;
             }
             htmlString += `${formattedText}</div>`;
         }
 
         // 2. Render Media Sesuai Tipe
-        if (type === 'video' && mediaUrl && mediaUrl.trim() !== '') {
+        if (effectiveType === 'video' && mediaUrl && mediaUrl.trim() !== '') {
             const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
             const match = mediaUrl.match(regExp);
             if (match && match[2].length === 11) {
                 const videoId = match[2];
                 htmlString += `<div class="relative w-full overflow-hidden rounded-2xl shadow-md border border-gray-100 bg-black mb-8" style="padding-top: 56.25%;"><iframe class="absolute top-0 left-0 w-full h-full" src="https://www.youtube.com/embed/${videoId}?rel=0" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+            } else {
+                htmlString += `<div class="bg-white rounded-2xl border border-gray-200 p-6 text-center"><a href="${escapeHtml(mediaUrl)}" target="_blank" class="inline-flex items-center px-5 py-2.5 bg-red-600 text-white rounded-xl font-bold text-sm"><i class="fas fa-play mr-2"></i> Buka Video</a></div>`;
             }
-        } else if (type === 'document' && mediaUrl && mediaUrl.trim() !== '') {
+        } else if (effectiveType === 'document' && mediaUrl && mediaUrl.trim() !== '') {
             const sourceUrl = pdfStreamUrl || mediaUrl;
 
-            if (isPdfUrl(mediaUrl)) {
+            if (hasPdf) {
                 htmlString += `
                 <div class="flex-1 flex flex-col min-h-0 bg-slate-800 text-white">
                     <!-- Toolbar PDF Reader -->
@@ -407,6 +449,8 @@
                         <div id="pdf-pages-container" class="flex flex-col items-center w-full"></div>
                     </div>
                 </div>`;
+            } else if (drivePreviewUrl) {
+                htmlString += `<div class="w-full rounded-2xl overflow-hidden shadow-md border border-gray-200 bg-white mb-4" style="height: 80vh;"><iframe src="${escapeHtml(drivePreviewUrl)}" class="w-full h-full border-0" allow="autoplay"></iframe></div>`;
             } else {
                 const safeSrc = escapeHtml(sourceUrl);
                 htmlString += `
@@ -421,10 +465,10 @@
                     </a>
                 </div>`;
             }
-        } else if (type === 'interactive') {
+        } else if (effectiveType === 'interactive') {
             if (mediaUrl && mediaUrl.trim() !== '') {
                 const downloadUrl = pdfStreamUrl || mediaUrl;
-                htmlString += `<div class="mb-8 p-5 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-between gap-4">
+                htmlString += `<div class="mb-6 p-5 bg-blue-50 border border-blue-100 rounded-xl flex items-center justify-between gap-4">
                     <div>
                         <h5 class="font-bold text-blue-800 mb-1">Lampiran File Soal</h5>
                         <p class="text-xs text-blue-600">Unduh file lampiran ini untuk melihat soal tugas dengan jelas.</p>
@@ -435,6 +479,24 @@
                 </div>`;
             }
 
+            if (existingSubmission && existingSubmission.score !== null && existingSubmission.score !== undefined) {
+                htmlString += `
+                <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5 mb-6 flex items-center gap-5">
+                    <div class="w-20 h-20 rounded-full bg-white border-4 border-purple-200 flex flex-col items-center justify-center shrink-0">
+                        <span class="text-[10px] font-bold text-purple-400">NILAI</span>
+                        <span class="text-2xl font-black text-purple-600">${escapeHtml(existingSubmission.score)}</span>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-purple-900">Sudah Dinilai Guru</h4>
+                        <p class="text-sm text-purple-700 italic mt-1">"${escapeHtml(existingSubmission.teacher_feedback || 'Tidak ada catatan.')}"</p>
+                    </div>
+                </div>`;
+            }
+
+            const isLocked = existingSubmission && existingSubmission.score !== null && existingSubmission.score !== undefined;
+            const prevText = existingSubmission && existingSubmission.answer_text ? escapeHtml(existingSubmission.answer_text) : '';
+            const prevFile = existingSubmission && existingSubmission.answer_file_url ? `/${existingSubmission.answer_file_url}` : null;
+
             htmlString += `
             <div class="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
                 <div class="bg-purple-600 p-5 text-white">
@@ -442,14 +504,17 @@
                     <p class="text-purple-100 text-sm mt-1">Kerjakan tugas sesuai instruksi dan kumpulkan jawabanmu di bawah ini.</p>
                 </div>
 
-                <form action="/siswa/assignments/${encodeURIComponent(lessonId)}/submit" method="POST" enctype="multipart/form-data" class="p-6 md:p-8">
+                <form action="/siswa/lessons/${encodeURIComponent(lessonId)}/submit" method="POST" enctype="multipart/form-data" class="p-6 md:p-8">
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
 
                     <div class="mb-6">
                         <label class="block text-sm font-bold text-gray-700 mb-2">Jawaban Teks (Esai)</label>
-                        <textarea name="answer_text" rows="5" placeholder="Ketik jawabanmu di sini jika guru memintamu menjawab langsung..." class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition"></textarea>
+                        <textarea name="answer_text" rows="5" ${isLocked ? 'disabled' : ''} placeholder="Ketik jawabanmu di sini jika guru memintamu menjawab langsung..." class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition">${prevText}</textarea>
                     </div>
 
+                    ${prevFile ? `<div class="mb-4 p-3 bg-gray-50 rounded-xl border border-gray-200 text-sm">File jawaban terkumpul: <a href="${escapeHtml(prevFile)}" target="_blank" class="text-blue-600 font-bold underline">Lihat File</a></div>` : ''}
+
+                    ${!isLocked ? `
                     <div class="mb-8">
                         <label class="block text-sm font-bold text-gray-700 mb-2">Atau Upload File Jawaban (Foto / PDF / Word)</label>
                         <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:bg-gray-50 transition cursor-pointer">
@@ -461,16 +526,16 @@
 
                     <div class="flex items-center justify-end border-t border-gray-100 pt-6">
                         <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-purple-500/30 transition transform hover:-translate-y-0.5 flex items-center">
-                            Kirim Jawaban Sekarang <i class="fas fa-paper-plane ml-2"></i>
+                            ${existingSubmission ? 'Perbarui Jawaban' : 'Kirim Jawaban Sekarang'} <i class="fas fa-paper-plane ml-2"></i>
                         </button>
-                    </div>
+                    </div>` : `<div class="p-4 bg-gray-100 text-gray-500 rounded-xl font-bold text-center">Tugas sudah dinilai dan tidak dapat diubah lagi.</div>`}
                 </form>
             </div>`;
         }
 
         body.innerHTML = htmlString;
 
-        if (type === 'document' && isPdfUrl(mediaUrl)) {
+        if (effectiveType === 'document' && hasPdf) {
             currentPdfStreamUrl = pdfStreamUrl || mediaUrl;
             initPdfJsViewer(currentPdfStreamUrl);
         }
@@ -540,7 +605,13 @@
         if (!stage) return;
         stage.className = 'flex-1 bg-white flex flex-col min-h-0 p-0';
         stage.innerHTML = `
-            ${note ? `<div class="bg-amber-50 text-amber-800 text-xs px-4 py-2 border-b border-amber-200">${escapeHtml(note)}</div>` : ''}
+            <div class="bg-amber-50 text-amber-900 text-xs px-4 py-2.5 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+                <span>${escapeHtml(note || 'Gunakan tombol di kanan jika pratinjau PDF tidak muncul di browser Anda.')}</span>
+                <div class="flex items-center space-x-2">
+                    <a href="${escapeHtml(url)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-[#1C3B70] text-white font-bold">Buka Tab Baru</a>
+                    <a href="${escapeHtml(url)}" download class="px-3 py-1.5 rounded-lg bg-[#43A1D5] text-white font-bold">Unduh PDF</a>
+                </div>
+            </div>
             <iframe src="${escapeHtml(url)}" class="w-full flex-1 border-0 min-h-[75vh]" title="PDF Viewer"></iframe>
         `;
     }
@@ -769,6 +840,14 @@
         if (pdfState.scaleMode === 'fit-width' || pdfState.scaleMode === 'fit-page') {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => rerenderActivePdf(), 250);
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const initialLessonId = @json($initialLessonId ?? null);
+        if (initialLessonId) {
+            const btn = document.querySelector(`.lesson-nav-btn[data-id="${initialLessonId}"]`);
+            if (btn) btn.click();
         }
     });
 </script>

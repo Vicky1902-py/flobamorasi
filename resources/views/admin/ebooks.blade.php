@@ -143,11 +143,23 @@
                             
                             <!-- KUMPULAN TOMBOL AKSI -->
                             <div class="flex space-x-2">
-                                <!-- TOMBOL BACA (BARU) -->
+                                <!-- TOMBOL BACA -->
                                 <a href="{{ route('ebooks.show', $ebook->id) }}" class="w-8 h-8 rounded-lg bg-green-50 text-green-600 hover:bg-green-600 hover:text-white transition flex items-center justify-center shadow-sm" title="Baca / Preview E-Book">
                                     <i class="fas fa-eye"></i>
                                 </a>
-                                <!-- TOMBOL EDIT / BUILDER -->
+                                <!-- TOMBOL EDIT INFO / TERBITKAN -->
+                                <button type="button"
+                                    data-id="{{ $ebook->id }}"
+                                    data-title="{{ $ebook->title }}"
+                                    data-subject="{{ $ebook->subject_id }}"
+                                    data-teacher="{{ $ebook->teacher_id }}"
+                                    data-status="{{ $ebook->status }}"
+                                    data-description="{{ $ebook->description }}"
+                                    onclick="openEditEbookModal(this)"
+                                    class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-500 hover:text-white transition flex items-center justify-center shadow-sm" title="Edit Info / Ubah Status Terbit">
+                                    <i class="fas fa-sliders-h"></i>
+                                </button>
+                                <!-- TOMBOL BUILDER -->
                                 <a href="{{ route('ebooks.builder', $ebook->id) }}" class="w-8 h-8 rounded-lg bg-[#E5F3FA] text-[#43A1D5] hover:bg-[#43A1D5] hover:text-white transition flex items-center justify-center shadow-sm" title="Kelola Bab & Materi">
                                     <i class="fas fa-edit"></i>
                                 </a>
@@ -177,6 +189,57 @@
     </div>
 </div>
 
+<!-- Modal Edit E-Book -->
+<div id="edit-ebook-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden">
+        <div class="px-6 py-4 bg-gray-50 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-800">Edit Info &amp; Status E-Book</h3>
+            <button type="button" onclick="closeEditEbookModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="edit-ebook-form" action="" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            @csrf @method('PUT')
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Judul E-Book</label>
+                <input type="text" name="title" id="edit-ebook-title" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none focus:border-[#43A1D5]">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Mata Pelajaran</label>
+                    <select name="subject_id" id="edit-ebook-subject" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-sm outline-none">
+                        @foreach($subjects as $sub)<option value="{{ $sub->id }}">{{ $sub->name }}</option>@endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Penulis / Guru</label>
+                    <select name="teacher_id" id="edit-ebook-teacher" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-sm outline-none">
+                        @foreach($teachers as $teacher)<option value="{{ $teacher->id }}">{{ $teacher->name }}</option>@endforeach
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Status Terbit</label>
+                <select name="status" id="edit-ebook-status" required class="w-full px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-sm outline-none">
+                    <option value="draft">Draft (Sembunyikan)</option>
+                    <option value="published">Published (Tampilkan ke Siswa)</option>
+                    <option value="archived">Archived (Arsip)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Ganti Sampul / Cover (Opsional)</label>
+                <input type="file" name="cover_image" class="w-full text-xs text-gray-500">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi</label>
+                <textarea name="description" id="edit-ebook-desc" rows="3" class="w-full px-3.5 py-2 rounded-lg border border-gray-200 text-sm outline-none"></textarea>
+            </div>
+            <div class="pt-3 border-t border-gray-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeEditEbookModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 text-sm font-bold">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-lg bg-[#1C3B70] text-white text-sm font-bold">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     function showFileName() {
@@ -186,6 +249,18 @@
             display.innerHTML = '<i class="fas fa-file-check mr-1"></i> File dipilih: ' + input.files[0].name;
             display.classList.remove('hidden');
         }
+    }
+    function openEditEbookModal(btn) {
+        document.getElementById('edit-ebook-form').action = `/ebooks/${btn.dataset.id}`;
+        document.getElementById('edit-ebook-title').value = btn.dataset.title || '';
+        document.getElementById('edit-ebook-subject').value = btn.dataset.subject || '';
+        document.getElementById('edit-ebook-teacher').value = btn.dataset.teacher || '';
+        document.getElementById('edit-ebook-status').value = btn.dataset.status || 'draft';
+        document.getElementById('edit-ebook-desc').value = btn.dataset.description || '';
+        document.getElementById('edit-ebook-modal').classList.remove('hidden');
+    }
+    function closeEditEbookModal() {
+        document.getElementById('edit-ebook-modal').classList.add('hidden');
     }
 </script>
 @endpush

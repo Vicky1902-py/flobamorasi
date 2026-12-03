@@ -15,6 +15,10 @@ class Assignment extends Model
         'deadline_date'   // Batas waktu pengumpulan
     ];
 
+    protected $casts = [
+        'deadline_date' => 'datetime',
+    ];
+
     // Relasi ke E-Book
     public function course() {
         return $this->belongsTo(Course::class);

@@ -97,7 +97,7 @@
                         </div>
 
                         @if(!$submission || $submission->score === null)
-                            @if(!$isOverdue || $submission)
+                            @if(!$isOverdue)
                                 <button type="submit" class="w-full py-3 rounded-xl bg-[#43A1D5] text-white font-bold text-xs shadow-sm">
                                     <i class="fas fa-paper-plane mr-1.5"></i> {{ $submission ? 'Perbarui Jawaban' : 'Kirim Jawaban' }}
                                 </button>

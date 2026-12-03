@@ -142,20 +142,43 @@
         <h2 class="text-base font-extrabold text-gray-800 mb-3">Modul / Materi Baru</h2>
         <div class="space-y-2.5">
             @forelse($latestLessons as $lesson)
-                <a href="{{ route('ebooks.show', $lesson->chapter->course->id ?? 0) }}" class="bg-white rounded-2xl border border-gray-100 shadow-xs p-3.5 flex items-center justify-between">
+                @if($lesson->chapter && $lesson->chapter->course)
+                <a href="{{ route('ebooks.show', ['id' => $lesson->chapter->course->id, 'lesson' => $lesson->id]) }}" class="bg-white rounded-2xl border border-gray-100 shadow-xs p-3.5 flex items-center justify-between">
                     <div class="flex items-center space-x-3 min-w-0">
                         <div class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 {{ $lesson->type === 'video' ? 'bg-red-50 text-red-500' : ($lesson->type === 'document' ? 'bg-blue-50 text-blue-500' : 'bg-gray-100 text-gray-600') }}">
                             <i class="{{ $lesson->type === 'video' ? 'fab fa-youtube' : ($lesson->type === 'document' ? 'fas fa-file-pdf' : 'fas fa-file-alt') }}"></i>
                         </div>
                         <div class="min-w-0">
                             <h4 class="text-xs font-bold text-gray-800 truncate">{{ $lesson->title }}</h4>
-                            <p class="text-[11px] text-gray-400 truncate">{{ $lesson->chapter->course->title ?? 'E-Book' }}</p>
+                            <p class="text-[11px] text-gray-400 truncate">{{ $lesson->chapter->course->title }}</p>
                         </div>
                     </div>
                     <i class="fas fa-chevron-right text-gray-300 text-xs ml-2"></i>
                 </a>
+                @endif
             @empty
                 <div class="bg-white rounded-2xl p-5 text-center text-xs text-gray-400">Belum ada modul materi.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <!-- Aktivitas Terbaru -->
+    <div class="px-4 mt-6">
+        <h2 class="text-base font-extrabold text-gray-800 mb-3">Aktivitas Terbaru</h2>
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-4 space-y-3">
+            @forelse(($recentActivities ?? collect())->take(5) as $act)
+                <div class="flex items-start space-x-3 pb-2.5 border-b border-gray-50 last:border-0 last:pb-0">
+                    <div class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 border-2 {{ $act['color'] ?? 'border-blue-400' }}"></div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold text-[#43A1D5]">{{ $act['category'] }}</span>
+                            <span class="text-[10px] text-gray-400 shrink-0">{{ $act['time'] ? \Carbon\Carbon::parse($act['time'])->diffForHumans() : 'Baru saja' }}</span>
+                        </div>
+                        <p class="text-xs font-bold text-gray-800 leading-snug mt-0.5">{{ $act['title'] }}</p>
+                    </div>
+                </div>
+            @empty
+                <p class="text-xs text-gray-400 text-center py-2">Belum ada aktivitas belajar terbaru.</p>
             @endforelse
         </div>
     </div>

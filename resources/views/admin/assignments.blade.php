@@ -116,6 +116,11 @@
                                 <td class="py-4 px-6">
                                     <h4 class="font-bold text-gray-800 mb-1">{{ $assignment->title }}</h4>
                                     <p class="text-xs text-purple-600 font-semibold">{{ $assignment->course->title ?? 'E-Book Terhapus' }}</p>
+                                    @if($assignment->attachment_url)
+                                        <a href="{{ asset($assignment->attachment_url) }}" target="_blank" class="inline-flex items-center text-[11px] font-semibold text-[#43A1D5] hover:underline mt-1">
+                                            <i class="fas fa-paperclip mr-1"></i> Lampiran Soal
+                                        </a>
+                                    @endif
                                 </td>
                                 <td class="py-4 px-6 font-bold text-gray-700">
                                     {{ $assignment->classroom->grade_level ?? '' }} {{ $assignment->classroom->name ?? 'Kelas Terhapus' }}
@@ -136,17 +141,28 @@
                                 </td>
                                 <td class="py-4 px-6 text-center">
                                     @php
-                                        $totalSiswa = $assignment->classroom->users->where('role_id', 4)->count() ?? 0; // Role 4 adalah asumsi ID Siswa
+                                        $totalSiswa = $assignment->classroom?->users?->filter(fn($u) => $u->hasRole('Siswa'))->count() ?? 0;
                                         $sudahKumpul = $assignment->submissions->count();
                                     @endphp
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold {{ $sudahKumpul == 0 ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-700' }}">
-                                        {{ $sudahKumpul }} Terkumpul
+                                        {{ $sudahKumpul }} / {{ $totalSiswa }} Terkumpul
                                     </span>
                                 </td>
                                 <td class="py-4 px-6 text-right flex justify-end items-center space-x-2">
                                     <a href="{{ route('assignments.show', $assignment->id) }}" class="text-purple-600 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 p-2 rounded-lg transition" title="Lihat & Nilai Tugas">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    <button type="button"
+                                        data-id="{{ $assignment->id }}"
+                                        data-title="{{ $assignment->title }}"
+                                        data-course="{{ $assignment->course_id }}"
+                                        data-classroom="{{ $assignment->classroom_id }}"
+                                        data-deadline="{{ $deadline->format('Y-m-d\TH:i') }}"
+                                        data-description="{{ $assignment->description }}"
+                                        onclick="openEditAssignmentModal(this)"
+                                        class="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition" title="Edit Tugas">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
                                     <form action="{{ route('assignments.destroy', $assignment->id) }}" method="POST" onsubmit="return confirm('Hapus tugas ini? Seluruh data jawaban dan nilai siswa untuk tugas ini juga akan terhapus secara permanen.');" class="m-0">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition" title="Hapus Tugas">
@@ -174,4 +190,72 @@
 
     </div>
 </div>
+
+<!-- MODAL EDIT TUGAS -->
+<div id="editAssignmentModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-lg p-6">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+            <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-edit text-purple-600 mr-2"></i> Edit Tugas</h3>
+            <button type="button" onclick="closeEditAssignmentModal()" class="text-gray-400 hover:text-gray-600 text-lg"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="editAssignmentForm" method="POST" enctype="multipart/form-data" class="space-y-4">
+            @csrf @method('PUT')
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Judul Tugas</label>
+                <input type="text" name="title" id="edit_assign_title" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Terkait E-Book</label>
+                    <select name="course_id" id="edit_assign_course" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm outline-none">
+                        @foreach($courses as $c)
+                            <option value="{{ $c->id }}">{{ $c->title }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Untuk Kelas</label>
+                    <select name="classroom_id" id="edit_assign_classroom" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm outline-none">
+                        @foreach($classrooms as $class)
+                            <option value="{{ $class->id }}">{{ $class->grade_level }} - {{ $class->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Batas Waktu Pengumpulan</label>
+                <input type="datetime-local" name="deadline_date" id="edit_assign_deadline" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Instruksi / Deskripsi</label>
+                <textarea name="description" id="edit_assign_description" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Ganti Lampiran Soal (Opsional)</label>
+                <input type="file" name="attachment_file" class="w-full text-sm text-gray-500">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeEditAssignmentModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm">Batal</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-sm">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function openEditAssignmentModal(btn) {
+        document.getElementById('editAssignmentForm').action = "{{ url('/assignments') }}/" + btn.dataset.id;
+        document.getElementById('edit_assign_title').value = btn.dataset.title || '';
+        document.getElementById('edit_assign_course').value = btn.dataset.course || '';
+        document.getElementById('edit_assign_classroom').value = btn.dataset.classroom || '';
+        document.getElementById('edit_assign_deadline').value = btn.dataset.deadline || '';
+        document.getElementById('edit_assign_description').value = btn.dataset.description || '';
+        document.getElementById('editAssignmentModal').classList.remove('hidden');
+    }
+    function closeEditAssignmentModal() {
+        document.getElementById('editAssignmentModal').classList.add('hidden');
+    }
+</script>
+@endpush
 @endsection

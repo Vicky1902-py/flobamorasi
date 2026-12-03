@@ -61,8 +61,17 @@
                             <tr class="border-b border-gray-100 hover:bg-gray-50">
                                 <td class="py-3 font-medium text-primary">{{ $subject->code }}</td>
                                 <td class="py-3 font-bold text-gray-800">{{ $subject->name }}</td>
-                                <td class="py-3 text-right">
-                                    <form action="{{ route('academics.subjects.destroy', $subject->id) }}" method="POST" onsubmit="return confirm('Hapus mapel ini?');">
+                                <td class="py-3 text-right flex justify-end items-center space-x-2">
+                                    <button type="button"
+                                        data-id="{{ $subject->id }}"
+                                        data-code="{{ $subject->code }}"
+                                        data-name="{{ $subject->name }}"
+                                        data-description="{{ $subject->description }}"
+                                        onclick="openEditSubjectModal(this)"
+                                        class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition" title="Edit Mapel">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form action="{{ route('academics.subjects.destroy', $subject->id) }}" method="POST" onsubmit="return confirm('Hapus mapel ini?');" class="m-0">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition"><i class="fas fa-trash-alt"></i></button>
                                     </form>
@@ -130,6 +139,15 @@
                                     <a href="{{ route('academics.classrooms.show', $class->id) }}" class="text-blue-500 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg transition" title="Lihat Detail Siswa">
                                         <i class="fas fa-eye"></i>
                                     </a>
+                                    <button type="button"
+                                        data-id="{{ $class->id }}"
+                                        data-grade="{{ $class->grade_level }}"
+                                        data-name="{{ $class->name }}"
+                                        data-department="{{ $class->department }}"
+                                        onclick="openEditClassroomModal(this)"
+                                        class="text-amber-600 hover:text-amber-700 bg-amber-50 hover:bg-amber-100 p-2 rounded-lg transition" title="Edit Kelas">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
                                     <form action="{{ route('academics.classrooms.destroy', $class->id) }}" method="POST" onsubmit="return confirm('Hapus kelas ini? Semua data siswa di dalamnya mungkin akan kehilangan relasi kelas.');" class="m-0">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 p-2 rounded-lg transition" title="Hapus Kelas">
@@ -149,4 +167,92 @@
 
     </div>
 </div>
+
+<!-- Modal Edit Mata Pelajaran -->
+<div id="editSubjectModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md p-6">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+            <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-book text-primary mr-2"></i> Edit Mata Pelajaran</h3>
+            <button type="button" onclick="closeAcademicModal('editSubjectModal')" class="text-gray-400 hover:text-gray-600 text-lg"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="editSubjectForm" method="POST" class="space-y-4">
+            @csrf @method('PUT')
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Kode</label>
+                    <input type="text" name="code" id="edit_subject_code" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nama Mapel</label>
+                    <input type="text" name="name" id="edit_subject_name" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Deskripsi (Opsional)</label>
+                <textarea name="description" id="edit_subject_description" rows="2" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none"></textarea>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeAcademicModal('editSubjectModal')" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm">Batal</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-sm">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Edit Kelas -->
+<div id="editClassroomModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-gray-100 w-full max-w-md p-6">
+        <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
+            <h3 class="text-lg font-bold text-gray-800"><i class="fas fa-chalkboard-teacher text-primary mr-2"></i> Edit Data Kelas</h3>
+            <button type="button" onclick="closeAcademicModal('editClassroomModal')" class="text-gray-400 hover:text-gray-600 text-lg"><i class="fas fa-times"></i></button>
+        </div>
+        <form id="editClassroomForm" method="POST" class="space-y-4">
+            @csrf @method('PUT')
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Tingkat</label>
+                    <select name="grade_level" id="edit_classroom_grade" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white text-sm outline-none">
+                        <option value="X">Kelas X</option>
+                        <option value="XI">Kelas XI</option>
+                        <option value="XII">Kelas XII</option>
+                    </select>
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Nama Kelas</label>
+                    <input type="text" name="name" id="edit_classroom_name" required class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">Jurusan / Peminatan</label>
+                <input type="text" name="department" id="edit_classroom_department" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeAcademicModal('editClassroomModal')" class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-sm">Batal</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white font-bold text-sm">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function openEditSubjectModal(btn) {
+        document.getElementById('editSubjectForm').action = "{{ url('/academics/subjects') }}/" + btn.dataset.id;
+        document.getElementById('edit_subject_code').value = btn.dataset.code || '';
+        document.getElementById('edit_subject_name').value = btn.dataset.name || '';
+        document.getElementById('edit_subject_description').value = btn.dataset.description || '';
+        document.getElementById('editSubjectModal').classList.remove('hidden');
+    }
+    function openEditClassroomModal(btn) {
+        document.getElementById('editClassroomForm').action = "{{ url('/academics/classrooms') }}/" + btn.dataset.id;
+        document.getElementById('edit_classroom_grade').value = btn.dataset.grade || 'X';
+        document.getElementById('edit_classroom_name').value = btn.dataset.name || '';
+        document.getElementById('edit_classroom_department').value = btn.dataset.department || '';
+        document.getElementById('editClassroomModal').classList.remove('hidden');
+    }
+    function closeAcademicModal(id) {
+        document.getElementById(id).classList.add('hidden');
+    }
+</script>
+@endpush
 @endsection

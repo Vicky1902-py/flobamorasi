@@ -27,7 +27,7 @@
             <!-- Bagian 1: Identitas & Warna -->
             <h3 class="text-lg font-bold text-gray-800 border-b border-gray-100 pb-3 mb-5"><i class="fas fa-sliders-h mr-2 text-primary"></i> Identitas & Warna Utama</h3>
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Nama Aplikasi LMS</label>
                     <input type="text" name="app_name" value="{{ $settings['app_name'] ?? 'Flobamorasi' }}" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
@@ -35,16 +35,32 @@
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Warna Utama (Hex Code)</label>
                     <div class="flex items-center space-x-3">
-                        <input type="color" name="primary_color" value="{{ $theme->primary_color ?? '#0ea5e9' }}" class="h-11 w-11 rounded border border-gray-200 cursor-pointer">
-                        <input type="text" value="{{ $theme->primary_color ?? '#0ea5e9' }}" class="flex-1 px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-500" readonly>
+                        <input type="color" name="primary_color" value="{{ $theme->primary_color ?? '#0ea5e9' }}" oninput="document.getElementById('primary_color_hex').value = this.value" class="h-11 w-11 rounded border border-gray-200 cursor-pointer">
+                        <input type="text" id="primary_color_hex" value="{{ $theme->primary_color ?? '#0ea5e9' }}" class="flex-1 px-4 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-gray-500" readonly>
                     </div>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Deskripsi Singkat LMS</label>
+                <textarea name="app_description" rows="2" placeholder="Deskripsi singkat aplikasi..." class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">{{ $settings['app_description'] ?? '' }}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Email Kontak</label>
+                    <input type="email" name="contact_email" value="{{ $settings['contact_email'] ?? '' }}" placeholder="admin@flobamorasi.my.id" class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Telepon / WhatsApp Kontak</label>
+                    <input type="text" name="contact_phone" value="{{ $settings['contact_phone'] ?? '' }}" placeholder="08..." class="w-full px-4 py-2.5 rounded-lg border border-gray-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition">
                 </div>
             </div>
 
             <!-- Bagian 2: Upload Aset Visual -->
             <h3 class="text-lg font-bold text-gray-800 border-b border-gray-100 pb-3 mb-5 mt-8"><i class="fas fa-images mr-2 text-primary"></i> Aset Visual</h3>
             
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <!-- Upload Logo -->
                 <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:bg-gray-50 transition">
                     @if($theme && $theme->logo_path)
@@ -55,8 +71,22 @@
                         </div>
                     @endif
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Logo Baru</label>
-                    <input type="file" name="logo" accept="image/png, image/jpeg, image/webp" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 mx-auto block">
+                    <input type="file" name="logo" accept="image/png, image/jpeg, image/webp, image/svg+xml" class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 mx-auto block">
                     <p class="text-xs text-gray-400 mt-2">Format: PNG transparan (Rekomendasi).</p>
+                </div>
+
+                <!-- Upload Favicon -->
+                <div class="border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:bg-gray-50 transition">
+                    @if($theme && $theme->favicon_path)
+                        <img src="{{ asset($theme->favicon_path) }}" alt="Favicon Aktif" class="h-16 mx-auto mb-4 object-contain">
+                    @else
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-star text-gray-400 text-xl"></i>
+                        </div>
+                    @endif
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Favicon Browser</label>
+                    <input type="file" name="favicon" accept=".ico, image/png, image/svg+xml, image/webp" class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 mx-auto block">
+                    <p class="text-xs text-gray-400 mt-2">Ikon tab browser (.ico / .png).</p>
                 </div>
 
                 <!-- Upload Ilustrasi Login -->
@@ -69,7 +99,7 @@
                         </div>
                     @endif
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Ilustrasi Halaman Login</label>
-                    <input type="file" name="login_illustration" accept="image/png, image/jpeg, image/webp" class="text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 mx-auto block">
+                    <input type="file" name="login_illustration" accept="image/png, image/jpeg, image/webp" class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-primary hover:file:bg-blue-100 mx-auto block">
                     <p class="text-xs text-gray-400 mt-2">Gambar akan muncul di kolom kiri halaman Login.</p>
                 </div>
             </div>

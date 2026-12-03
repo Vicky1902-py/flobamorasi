@@ -1,3 +1,7 @@
+@php
+    $landingPrimary = $landing_settings['primary_color'] ?? ($global_theme->primary_color ?? '#43A1D5');
+    $landingLogo = $landing_settings['logo_path'] ?? ($global_theme->logo_path ?? null);
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -5,6 +9,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $landing_settings['app_name'] ?? 'Flobamorasi LMS' }} - Platform E-Book Interaktif</title>
     
+    @if(isset($global_theme) && $global_theme->favicon_path)
+        <link rel="icon" href="{{ asset($global_theme->favicon_path) }}">
+    @endif
+
     <!-- Google Fonts & FontAwesome -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,7 +25,7 @@
                 extend: {
                     fontFamily: { sans: ['Poppins', 'sans-serif'] },
                     colors: {
-                        primary: '{{ $landing_settings['primary_color'] ?? '#43A1D5' }}',
+                        primary: '{{ $landingPrimary }}',
                         secondary: '#1C3B70',
                     }
                 }
@@ -46,8 +54,8 @@
             <div class="flex justify-between items-center h-20">
                 <!-- Logo -->
                 <div class="flex items-center space-x-3">
-                    @if(isset($landing_settings['logo_path']) && $landing_settings['logo_path'])
-                        <img src="{{ asset($landing_settings['logo_path']) }}" alt="Logo" class="h-10">
+                    @if($landingLogo)
+                        <img src="{{ asset($landingLogo) }}" alt="Logo" class="h-10">
                     @else
                         <div class="w-10 h-10 bg-primary text-white rounded-xl flex items-center justify-center font-bold text-xl"><i class="fas fa-book-reader"></i></div>
                         <span class="font-bold text-xl text-secondary tracking-tight">{{ $landing_settings['app_name'] ?? 'Flobamorasi' }}</span>

@@ -98,7 +98,7 @@
             <a href="{{ route('ebooks.show', $course->id) }}" class="bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-lg hover:-translate-y-1.5 transition-all duration-300 overflow-hidden group flex flex-col h-full">
                 <!-- Cover Area -->
                 <div class="h-48 overflow-hidden relative shrink-0 bg-gray-100">
-                    @if($course->cover_image)
+                    @if($course->cover_image && preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $course->cover_image))
                         <img src="{{ asset($course->cover_image) }}" alt="Cover" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                     @else
                         <div class="w-full h-full bg-gradient-to-br from-[#1C3B70] to-[#43A1D5] flex items-center justify-center">
